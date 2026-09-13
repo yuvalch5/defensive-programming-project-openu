@@ -1,8 +1,11 @@
 from pathlib import Path
 from request_handling.registration_request import RegistrationRequest
 from request_handling.request_protocol import RequestProtocol
+from response_handling.response_protocol import ResponseProtocol
 import socket
 import uuid
+
+from response_handling.responses_map import RESPONSE_CODES
 
 DEFAULT_PORT = 1369
 MAX_LINE_LENGTH = 64
@@ -54,29 +57,49 @@ class Server:
         self.clients[client_name] = client_uuid
         return client_uuid
 
-    # code from pages 116-117 in the studying guide
+    def handle_connection(self, conn):
+        request_protocol = RequestProtocol(conn)
+        response_protocol = ResponseProtocol(conn)
+
+        try:
+            header_bytes = request_protocol.receive_header_bytes_from_conn()
+            header = request_protocol.parse_header(header_bytes)
+            request_protocol.validate_header(header)
+            payload = request_protocol.receive_data(header.payload_size)
+            registration_request = RegistrationRequest()
+            client_name = registration_request.parse_payload(payload)
+
+        except ValueError as error:
+            print(f"Invalid request: {error}")
+            response_protocol.send_response(RESPONSE_CODES["registration_fail"])
+            return
+
+        try:
+            client_id = self.register_client(client_name)
+
+        except ValueError as error:
+            print(f"Registration failed: {error}")
+            response_protocol.send_response(RESPONSE_CODES["registration_fail"])
+            return
+
+        response_protocol.send_response(RESPONSE_CODES["registration_success"], client_id)
+        print(f"Registered client {client_name}: {client_id.hex()}")
+
+
     def server_listen(self):
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
             s.bind((HOST, self.port))
-            s.listen() # set the server for listening for new connections
-            conn, addr = s.accept() # get address of connecting client and a socket for the connection
+            s.listen() # set the server for listening to new connections
+            print(f"Server is listening on {HOST}:{self.port}")
 
-            with conn:
-                print('Connected by', addr) # who connected to the server
-                request_protocol = RequestProtocol(conn)
-                header_bytes = request_protocol.receive_header_bytes_from_conn()
-                header = request_protocol.parse_header(header_bytes)
+            while True:
+                conn, addr = s.accept() # get address of connecting client and a socket for the connection
 
-                try:
-                    request_protocol.validate_header(header)
-                    payload = request_protocol.receive_data(header.payload_size)
-                    registration_request = RegistrationRequest()
-                    parsed_payload = registration_request.parse_payload(payload)
-                    client_id = self.register_client(parsed_payload)
-                    print(f"Registered client {parsed_payload}: {client_id.hex()}")
+                with conn:
+                    print("Connected by", addr) # who connected to the server
 
-                except ValueError as error:
-                    print(f"Invalid request: {error}")
-                    return
+                    try:
+                        self.handle_connection(conn)
+                    except OSError as error:
+                        print(f"Connection with {addr} failed: {error}")
 
-                print(f"client ID: {header.client_id.hex()}, version: {header.version}, code: {header.code}, payload size: {header.payload_size}, parsed payload: {parsed_payload}")

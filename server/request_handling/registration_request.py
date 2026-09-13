@@ -8,7 +8,15 @@ class RegistrationRequest:
         self.size = REQUEST_PAYLOAD_SIZES[self.code]
 
     def parse_name(self, name_bytes):
-        return name_bytes.decode("ascii")
+        name = name_bytes.decode("ascii")
+
+        if not name:
+            raise ValueError("Client name cannot be empty")
+
+        if not name.isprintable():
+            raise ValueError("Client name must contain printable ASCII characters only")
+
+        return name
 
     def parse_payload(self, payload):
         if len(payload) != self.size:
