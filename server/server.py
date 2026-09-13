@@ -1,5 +1,6 @@
 from pathlib import Path
-from requestProtocol import RequestProtocol
+from request_handling.registration_request import RegistrationRequest
+from request_handling.request_protocol import RequestProtocol
 import socket
 
 DEFAULT_PORT = 1369
@@ -56,7 +57,18 @@ class Server:
                 request_protocol = RequestProtocol(conn)
                 header_bytes = request_protocol.receive_header_bytes_from_conn()
                 header = request_protocol.parse_header(header_bytes)
-                print(f"client ID: {header.client_id.hex()}, version: {header.version}, code: {header.code}, payload size: {header.payload_size}")
+
+                try:
+                    request_protocol.validate_header(header)
+                    payload = request_protocol.receive_data(header.payload_size)
+                    registration_request = RegistrationRequest()
+                    parsed_payload = registration_request.parse_payload(payload)
+
+                except ValueError as error:
+                    print(f"Invalid request: {error}")
+                    return
+
+                print(f"client ID: {header.client_id.hex()}, version: {header.version}, code: {header.code}, payload size: {header.payload_size}, parsed payload: {parsed_payload}")
                 # while True:
                 #     data = conn.recv(MAX_DATA_SIZE)
                 #     text = data.decode("utf-8")
