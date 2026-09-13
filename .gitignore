@@ -1,5 +1,20 @@
+# Studying material
+
 /course_book.pdf
 /cpp_book.pdf
 /study_guide.pdf
 /the_project.pdf
 /prompt.txt
+
+# IDE settings
+.idea/
+
+# Python environment and cache
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# Editor temporary files
+*.swp
+*.swo
