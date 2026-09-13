@@ -2,6 +2,7 @@ from pathlib import Path
 from request_handling.registration_request import RegistrationRequest
 from request_handling.request_protocol import RequestProtocol
 import socket
+import uuid
 
 DEFAULT_PORT = 1369
 MAX_LINE_LENGTH = 64
@@ -17,6 +18,7 @@ class Server:
         except FileNotFoundError:
             print(f"Warning: port.info was not found, " f"using port {DEFAULT_PORT}")
             self.port = DEFAULT_PORT
+        self.clients = {}
 
     def read_port(self):
         port_path = Path(__file__).resolve().parent / "port.info"
@@ -45,6 +47,13 @@ class Server:
 
             return port
 
+    def register_client(self, client_name):
+        if client_name in self.clients:
+            raise ValueError(f"Client {client_name} already registered")
+        client_uuid = uuid.uuid4().bytes
+        self.clients[client_name] = client_uuid
+        return client_uuid
+
     # code from pages 116-117 in the studying guide
     def server_listen(self):
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
@@ -63,22 +72,11 @@ class Server:
                     payload = request_protocol.receive_data(header.payload_size)
                     registration_request = RegistrationRequest()
                     parsed_payload = registration_request.parse_payload(payload)
+                    client_id = self.register_client(parsed_payload)
+                    print(f"Registered client {parsed_payload}: {client_id.hex()}")
 
                 except ValueError as error:
                     print(f"Invalid request: {error}")
                     return
 
                 print(f"client ID: {header.client_id.hex()}, version: {header.version}, code: {header.code}, payload size: {header.payload_size}, parsed payload: {parsed_payload}")
-                # while True:
-                #     data = conn.recv(MAX_DATA_SIZE)
-                #     text = data.decode("utf-8")
-                #     print("Received message: " + text)
-                #     print("Enter message ")
-                #     reply = input() # prompt the server to respond
-                #     replydata = bytearray(reply, "utf-8")
-                #     newdata = bytearray(MAX_DATA_SIZE)
-                #     for i in range(min(len(replydata), len(newdata))):
-                #         newdata[i] = replydata[i]
-                #     conn.sendall(newdata)
-
-
