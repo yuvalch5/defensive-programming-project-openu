@@ -1,4 +1,5 @@
 from pathlib import Path
+from requestProtocol import RequestProtocol
 import socket
 
 DEFAULT_PORT = 1369
@@ -52,16 +53,20 @@ class Server:
 
             with conn:
                 print('Connected by', addr) # who connected to the server
-                while True:
-                    data = conn.recv(MAX_DATA_SIZE)
-                    text = data.decode("utf-8")
-                    print("Received message: " + text)
-                    print("Enter message ")
-                    reply = input() # prompt the server to respond
-                    replydata = bytearray(reply, "utf-8")
-                    newdata = bytearray(MAX_DATA_SIZE)
-                    for i in range(min(len(replydata), len(newdata))):
-                        newdata[i] = replydata[i]
-                    conn.sendall(newdata)
+                request_protocol = RequestProtocol(conn)
+                header_bytes = request_protocol.receive_header_bytes_from_conn()
+                header = request_protocol.parse_header(header_bytes)
+                print(f"client ID: {header.client_id.hex()}, version: {header.version}, code: {header.code}, payload size: {header.payload_size}")
+                # while True:
+                #     data = conn.recv(MAX_DATA_SIZE)
+                #     text = data.decode("utf-8")
+                #     print("Received message: " + text)
+                #     print("Enter message ")
+                #     reply = input() # prompt the server to respond
+                #     replydata = bytearray(reply, "utf-8")
+                #     newdata = bytearray(MAX_DATA_SIZE)
+                #     for i in range(min(len(replydata), len(newdata))):
+                #         newdata[i] = replydata[i]
+                #     conn.sendall(newdata)
 
 
