@@ -2,6 +2,7 @@
 #include <iostream>
 #include "requests/RequestHeader.h"
 #include "requests/RegistrationRequest.h"
+#include "responses/ResponseHeader.h"
 
 void print_hex(const std::vector<uint8_t>& data) {
     for (uint8_t byte : data) {
@@ -37,27 +38,22 @@ int main() {
 
         boost::asio::write(s, boost::asio::buffer(request));
 
-        std::vector<uint8_t> response_header(7);
-        boost::asio::read(s, boost::asio::buffer(response_header));
+        std::vector<uint8_t> response_header_bytes(7);
+        boost::asio::read(s, boost::asio::buffer(response_header_bytes));
 
-        int version = response_header[0];
-        int code = response_header[1] + response_header[2] * 256;
+        ResponseHeader response_header(response_header_bytes);
 
-        uint32_t payload_size = (uint32_t)response_header[3]
-                              + (uint32_t)response_header[4] * 256
-                              + (uint32_t)response_header[5] * 65536
-                              + (uint32_t)response_header[6] * 16777216;
+        std::cout << "version: " << (int)response_header.get_version()
+                  << " code: " << response_header.get_code()
+                  << " payload size: " << response_header.get_payload_size() << std::endl;
 
-        std::cout << "version: " << version
-                  << " code: " << code
-                  << " payload size: " << payload_size << std::endl;
-
-        if (payload_size > 0) {
-            std::vector<uint8_t> payload(payload_size);
-            boost::asio::read(s, boost::asio::buffer(payload));
+        if (response_header.get_payload_size() > 0) {
+            std::vector<uint8_t> response_payload(response_header.get_payload_size());
+            boost::asio::read(s, boost::asio::buffer(response_payload));
             std::cout << "client id: ";
-            print_hex(payload);
+            print_hex(response_payload);
         }
+
 
         s.close();
     }

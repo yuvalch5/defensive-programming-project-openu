@@ -1,7 +1,7 @@
 #include "RequestHeader.h"
+#include "../protocol/Bytes.h"
 
 constexpr uint8_t CLIENT_VERSION = 3;
-constexpr uint32_t MAX_BYTE_SIZE = 256;
 constexpr int PAYLOAD_SIZE_BYTES = 4;
 
 RequestHeader::RequestHeader(std::array<uint8_t, 16> client_id, uint16_t code, uint32_t payload_size): client_id(client_id), version(CLIENT_VERSION), code(code), payload_size(payload_size) {}
