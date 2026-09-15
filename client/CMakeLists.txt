@@ -16,6 +16,10 @@ add_executable(client
         responses/ResponseHeader.h
         protocol/Bytes.cpp
         protocol/Bytes.h
+        responses/RegistrationResponse.cpp
+        responses/RegistrationResponse.h
+        transfer/Transfer.cpp
+        transfer/Transfer.h
 )
 
 target_include_directories(client PRIVATE ${BOOST_ROOT})

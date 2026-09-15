@@ -2,6 +2,7 @@
 #include <iostream>
 #include "requests/RequestHeader.h"
 #include "requests/RegistrationRequest.h"
+#include "responses/RegistrationResponse.h"
 #include "responses/ResponseHeader.h"
 
 void print_hex(const std::vector<uint8_t>& data) {
@@ -50,10 +51,13 @@ int main() {
         if (response_header.get_payload_size() > 0) {
             std::vector<uint8_t> response_payload(response_header.get_payload_size());
             boost::asio::read(s, boost::asio::buffer(response_payload));
-            std::cout << "client id: ";
-            print_hex(response_payload);
-        }
 
+            RegistrationResponse registration_response(response_payload);
+            std::array<uint8_t, 16> new_client_id = registration_response.get_client_id();
+
+            std::cout << "client id: ";
+            print_hex(std::vector<uint8_t>(new_client_id.begin(), new_client_id.end()));
+        }
 
         s.close();
     }
