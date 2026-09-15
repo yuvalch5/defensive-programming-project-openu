@@ -4,6 +4,7 @@
 #include "requests/RegistrationRequest.h"
 #include "responses/RegistrationResponse.h"
 #include "responses/ResponseHeader.h"
+#include "transfer/Transfer.h"
 
 void print_hex(const std::vector<uint8_t>& data) {
     for (uint8_t byte : data) {
@@ -15,8 +16,10 @@ void print_hex(const std::vector<uint8_t>& data) {
 // Using boost client connecting to server example from page 107 in the study guide
 int main() {
     try {
-        const char address[] = "127.0.0.1";
-        const char port[] = "5555";
+        Transfer transfer("transfer.json");
+
+        const std::string address = transfer.get_server_ip();
+        const std::string port = std::to_string(transfer.get_server_port());
 
         boost::asio::io_context io_context;
         boost::asio::ip::tcp::socket s(io_context);
@@ -24,7 +27,7 @@ int main() {
 
         std::array<uint8_t, 16> client_id{};
         RequestHeader header(client_id, 825, 255);
-        RegistrationRequest registration("Michael Jackson");
+        RegistrationRequest registration(transfer.get_client_name());
 
         std::vector<uint8_t> request = header.pack_header();
         std::vector<uint8_t> payload = registration.pack_payload();

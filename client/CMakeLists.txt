@@ -20,7 +20,10 @@ add_executable(client
         responses/RegistrationResponse.h
         transfer/Transfer.cpp
         transfer/Transfer.h
+        protocol/Validation.cpp
+        protocol/Validation.h
 )
+configure_file(transfer.json ${CMAKE_CURRENT_BINARY_DIR}/transfer.json COPYONLY)
 
 target_include_directories(client PRIVATE ${BOOST_ROOT})
 target_compile_definitions(client PRIVATE _WIN32_WINNT=0x0A00)
