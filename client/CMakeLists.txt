@@ -24,7 +24,19 @@ add_executable(client
         protocol/Validation.h
         me-info/MeInfo.cpp
         me-info/MeInfo.h
+        crypto/AESWrapper.cpp
+        crypto/AESWrapper.h
+        crypto/RSAWrapper.cpp
+        crypto/RSAWrapper.h
+        crypto/Base64Wrapper.cpp
+        crypto/Base64Wrapper.h
 )
+set(CRYPTOPP_ROOT "C:/cryptopp")
+
+target_include_directories(client PRIVATE ${CRYPTOPP_ROOT})
+target_link_libraries(client PRIVATE ${CRYPTOPP_ROOT}/x64/Output/$<CONFIG>/cryptlib.lib)
+
+set_property(TARGET client PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 configure_file(transfer.json ${CMAKE_CURRENT_BINARY_DIR}/transfer.json COPYONLY)
 
 target_include_directories(client PRIVATE ${BOOST_ROOT})

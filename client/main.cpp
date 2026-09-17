@@ -1,6 +1,7 @@
 #include <boost/asio.hpp>
 #include <iostream>
 
+#include "crypto/AESWrapper.h"
 #include "protocol/Bytes.h"
 #include "requests/RequestHeader.h"
 #include "requests/RegistrationRequest.h"

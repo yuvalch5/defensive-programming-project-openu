@@ -14,7 +14,7 @@ class ResponseProtocol:
 
         expected_size = RESPONSE_PAYLOAD_SIZES[code]
 
-        if payload_size != expected_size:
+        if expected_size is not None and payload_size != expected_size:
             raise ValueError(f"Response code {code} uses invalid size {payload_size}, expected {expected_size}")
 
         return struct.pack(

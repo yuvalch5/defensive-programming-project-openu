@@ -1,6 +1,9 @@
 from pathlib import Path
+
+from request_handling.public_key_request import PublicKeyRequest
 from request_handling.registration_request import RegistrationRequest
 from request_handling.request_protocol import RequestProtocol
+from request_handling.requests_map import REQUEST_CODES
 from response_handling.response_protocol import ResponseProtocol
 import socket
 import uuid
@@ -54,36 +57,58 @@ class Server:
         if client_name in self.clients:
             raise ValueError(f"Client {client_name} already registered")
         client_uuid = uuid.uuid4().bytes
-        self.clients[client_name] = client_uuid
+        self.clients[client_name] = {
+            "id": client_uuid,
+            "public_key": None,
+            "aes_key": None,
+        }
         return client_uuid
 
     def handle_connection(self, conn):
         request_protocol = RequestProtocol(conn)
         response_protocol = ResponseProtocol(conn)
 
-        try:
-            header_bytes = request_protocol.receive_header_bytes_from_conn()
-            header = request_protocol.parse_header(header_bytes)
-            request_protocol.validate_header(header)
-            payload = request_protocol.receive_data(header.payload_size)
-            registration_request = RegistrationRequest()
-            client_name = registration_request.parse_payload(payload)
+        while True:
+            try:
+                header_bytes = request_protocol.receive_header_bytes_from_conn()
+                header = request_protocol.parse_header(header_bytes)
+                request_protocol.validate_header(header)
+                payload = request_protocol.receive_data(header.payload_size)
 
-        except ValueError as error:
-            print(f"Invalid request: {error}")
-            response_protocol.send_response(RESPONSE_CODES["registration_fail"])
-            return
 
-        try:
-            client_id = self.register_client(client_name)
+            except ValueError as error:
+                print(f"Invalid request: {error}")
+                response_protocol.send_response(RESPONSE_CODES["registration_fail"])
+                return
 
-        except ValueError as error:
-            print(f"Registration failed: {error}")
-            response_protocol.send_response(RESPONSE_CODES["registration_fail"])
-            return
+            # Registration request handling
+            if header.code == REQUEST_CODES["registration"]:
+                try:
+                    registration_request = RegistrationRequest()
+                    client_name = registration_request.parse_payload(payload)
+                    client_id = self.register_client(client_name)
 
-        response_protocol.send_response(RESPONSE_CODES["registration_success"], client_id)
-        print(f"Registered client {client_name}: {client_id.hex()}")
+                except ValueError as error:
+                    print(f"Registration failed: {error}")
+                    response_protocol.send_response(RESPONSE_CODES["registration_fail"])
+                    return
+
+                response_protocol.send_response(RESPONSE_CODES["registration_success"], client_id)
+                print(f"Registered client {client_name}: {client_id.hex()}")
+
+            # Public key from client request handling
+            elif header.code == REQUEST_CODES["get_public_key_from_client"]:
+                try:
+                    public_key_request = PublicKeyRequest()
+                    client_name, public_key = public_key_request.parse_payload(payload)
+
+                except ValueError as error:
+                    print(f"Invalid public key request: {error}")
+                    response_protocol.send_response(RESPONSE_CODES["general_error"])
+                    return
+
+                print(f"Received a public key from {client_name}, public key has {len(public_key)} bytes")
+
 
 
     def server_listen(self):
