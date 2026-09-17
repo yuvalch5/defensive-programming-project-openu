@@ -1,11 +1,12 @@
 #include "RegistrationResponse.h"
+#include "../protocol/Bytes.h"
 
 #include <algorithm>
 #include <format>
 #include <stdexcept>
 #include <string>
 
-constexpr size_t CLIENT_ID_BYTES = 16;
+
 
 RegistrationResponse::RegistrationResponse(const std::vector<uint8_t>& payload) {
     if (payload.size() != CLIENT_ID_BYTES) {

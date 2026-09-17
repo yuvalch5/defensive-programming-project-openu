@@ -22,6 +22,8 @@ add_executable(client
         transfer/Transfer.h
         protocol/Validation.cpp
         protocol/Validation.h
+        me-info/MeInfo.cpp
+        me-info/MeInfo.h
 )
 configure_file(transfer.json ${CMAKE_CURRENT_BINARY_DIR}/transfer.json COPYONLY)
 

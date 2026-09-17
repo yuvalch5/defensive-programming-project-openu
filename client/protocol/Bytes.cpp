@@ -1,7 +1,9 @@
 #include "Bytes.h"
+
+#include <format>
 #include <stdexcept>
 
-uint32_t convert_bytes_to_number(const std::vector<uint8_t>& bytes, size_t from_index, size_t to_index) {
+uint32_t bytes::convert_bytes_to_number(const std::vector<uint8_t>& bytes, const size_t from_index, const size_t to_index) {
     if (to_index >= bytes.size() || from_index > to_index) {
         throw std::out_of_range("Invalid byte range");
     }
@@ -12,6 +14,19 @@ uint32_t convert_bytes_to_number(const std::vector<uint8_t>& bytes, size_t from_
     for (size_t i = from_index; i <= to_index; i++) {
         result += bytes[i] * multiplier;
         multiplier *= MAX_BYTE_SIZE;
+    }
+
+    return result;
+};
+
+std::string bytes::convert_bytes_to_hex(const std::vector<uint8_t>& data) {
+    std::string result;
+
+    for (uint8_t byte : data) {
+        // x - show in hexadecimal
+        // 2 - minimum width of 2 digits, if less then 2 digits use padding
+        // 0 - padding is done with zeros
+        result += std::format("{:02x}", byte);
     }
 
     return result;

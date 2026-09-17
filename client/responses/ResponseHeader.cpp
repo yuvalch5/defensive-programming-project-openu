@@ -16,8 +16,8 @@ ResponseHeader::ResponseHeader(const std::vector<uint8_t>& header_bytes) {
         throw std::invalid_argument("Invalid response header length");
     }
 
-    code = static_cast<uint16_t>(convert_bytes_to_number(header_bytes, CODE_INDEX_START, CODE_INDEX_END));
-    payload_size = convert_bytes_to_number(header_bytes, PAYLOAD_SIZE_INDEX_START, PAYLOAD_SIZE_INDEX_END);
+    code = static_cast<uint16_t>(bytes::convert_bytes_to_number(header_bytes, CODE_INDEX_START, CODE_INDEX_END));
+    payload_size = bytes::convert_bytes_to_number(header_bytes, PAYLOAD_SIZE_INDEX_START, PAYLOAD_SIZE_INDEX_END);
     version = header_bytes[VERSION_INDEX];
 
     if (version != SERVER_VERSION) {

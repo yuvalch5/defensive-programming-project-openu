@@ -2,10 +2,16 @@
 #define CLIENT_BYTES_H
 
 #include <cstdint>
+#include <string>
 #include <vector>
 
 constexpr uint32_t MAX_BYTE_SIZE = 256;
+constexpr size_t CLIENT_ID_BYTES = 16;
 
-uint32_t convert_bytes_to_number(const std::vector<uint8_t>& bytes, size_t from_index, size_t to_index);
+namespace bytes {
+    uint32_t convert_bytes_to_number(const std::vector<uint8_t>& bytes, size_t from_index, size_t to_index);
+    std::string convert_bytes_to_hex(const std::vector<uint8_t>& data);
+}
+
 
 #endif //CLIENT_BYTES_H
