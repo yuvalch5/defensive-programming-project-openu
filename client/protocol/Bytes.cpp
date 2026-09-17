@@ -31,3 +31,24 @@ std::string bytes::convert_bytes_to_hex(const std::vector<uint8_t>& data) {
 
     return result;
 }
+
+std::vector<uint8_t> bytes::pack_string_field(const std::string& value, const size_t field_size) {
+    if (value.size() >= field_size) {
+        throw std::invalid_argument("String value is too long for the field, cannot add a null terminator");
+    }
+
+    std::vector<uint8_t> field;
+
+    for (const char character : value) {
+        field.push_back(static_cast<uint8_t>(character));
+    }
+
+    field.push_back(0);
+
+    // Pad with zeros each bytes which is not in use
+    while (field.size() < field_size) {
+        field.push_back(0);
+    }
+
+    return field;
+}

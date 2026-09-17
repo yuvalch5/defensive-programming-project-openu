@@ -3,15 +3,17 @@
 #include <cstdint>
 #include <string>
 #include <vector>
+#include "Request.h"
 
 
-class RegistrationRequest {
+class RegistrationRequest : public Request{
 private:
     std::string name;
+
+protected:
+    std::vector<uint8_t> pack_fields() const override;
 public:
     RegistrationRequest(const std::string& name);
-
-    std::vector<uint8_t> pack_payload() const;
 };
 
 

@@ -11,7 +11,9 @@ constexpr size_t CLIENT_ID_BYTES = 16;
 namespace bytes {
     uint32_t convert_bytes_to_number(const std::vector<uint8_t>& bytes, size_t from_index, size_t to_index);
     std::string convert_bytes_to_hex(const std::vector<uint8_t>& data);
-}
 
+    // packs strings into bytes according to the field size
+    std::vector<uint8_t> pack_string_field(const std::string& value, const size_t field_size);
+}
 
 #endif //CLIENT_BYTES_H

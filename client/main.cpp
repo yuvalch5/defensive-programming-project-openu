@@ -2,6 +2,8 @@
 #include <iostream>
 
 #include "crypto/AESWrapper.h"
+#include "crypto/Base64Wrapper.h"
+#include "crypto/RSAWrapper.h"
 #include "protocol/Bytes.h"
 #include "requests/RequestHeader.h"
 #include "requests/RegistrationRequest.h"
@@ -32,8 +34,8 @@ int main() {
 
         // build the registration request - the client id is zeroed, the server ignores it on code 825
         std::array<uint8_t, CLIENT_ID_BYTES> client_id{};
-        RequestHeader header(client_id, 825, 255);
         RegistrationRequest registration(transfer.get_client_name());
+        RequestHeader header(client_id, registration.get_code(), registration.get_payload_size());
 
         // join the header and the payload into a single buffer of 278 bytes
         std::vector<uint8_t> request = header.pack_header();
@@ -74,7 +76,12 @@ int main() {
                              std::vector<uint8_t>(new_client_id.begin(), new_client_id.end()))
                       << std::endl;
 
-            MeInfo me_info(transfer.get_client_name(), new_client_id);
+            // Generate private key for client
+            RSAPrivateWrapper rsa_private;
+            std::string private_key = Base64Wrapper::encode(rsa_private.getPrivateKey());
+
+            // add client name, client id and private key to me.info
+            MeInfo me_info(transfer.get_client_name(), new_client_id, private_key);
             me_info.save_me_info(MeInfo::ME_INFO_PATH);
         }
 

@@ -5,7 +5,7 @@
 #include <format>
 #include <stdexcept>
 
-MeInfo::MeInfo(const std::string& client_name, const std::array<uint8_t, CLIENT_ID_BYTES>& client_id) : client_name(client_name), client_id(client_id) {}
+MeInfo::MeInfo(const std::string& client_name, const std::array<uint8_t, CLIENT_ID_BYTES>& client_id, const std::string& private_key) : client_name(client_name), client_id(client_id), private_key(private_key) {}
 
 const std::array<uint8_t, CLIENT_ID_BYTES> &MeInfo::get_client_id() const {
     return client_id;
@@ -33,8 +33,9 @@ void MeInfo::save_me_info(const std::string &me_info_path) const {
     // writing into 'me.info'
     me_info_file << client_name << "\n";
     me_info_file << bytes::convert_bytes_to_hex(client_id_bytes) << "\n";
+    me_info_file << private_key << "\n";
 
-    // file is empty after trying to write
+    // if writing to me.info fails
     if (!me_info_file) {
         throw std::runtime_error(std::format("Failed to write to '{}'", me_info_path));
     }

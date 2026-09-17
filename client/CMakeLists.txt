@@ -30,6 +30,8 @@ add_executable(client
         crypto/RSAWrapper.h
         crypto/Base64Wrapper.cpp
         crypto/Base64Wrapper.h
+        requests/Request.cpp
+        requests/Request.h
 )
 set(CRYPTOPP_ROOT "C:/cryptopp")
 

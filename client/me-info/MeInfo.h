@@ -8,11 +8,12 @@ class MeInfo {
 private:
     std::string client_name;
     std::array<uint8_t, CLIENT_ID_BYTES> client_id;
+    std::string private_key;
 
 public:
     static constexpr const char* ME_INFO_PATH = "me.info";
 
-    MeInfo(const std::string& client_name, const std::array<uint8_t, CLIENT_ID_BYTES>& client_id);
+    MeInfo(const std::string& client_name, const std::array<uint8_t, CLIENT_ID_BYTES>& client_id, const std::string& private_key);
 
     static bool does_me_info_exist(const std::string& me_info_path);
 
