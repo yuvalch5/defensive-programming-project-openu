@@ -3,7 +3,6 @@
 
 #include <stdexcept>
 
-constexpr size_t  RESPONSE_HEADER_SIZE = 7;
 constexpr uint8_t SERVER_VERSION = 3;
 constexpr size_t VERSION_INDEX = 0;
 constexpr size_t CODE_INDEX_START = 1;
@@ -12,7 +11,7 @@ constexpr size_t PAYLOAD_SIZE_INDEX_START = 3;
 constexpr size_t PAYLOAD_SIZE_INDEX_END = 6;
 
 ResponseHeader::ResponseHeader(const std::vector<uint8_t>& header_bytes) {
-    if (header_bytes.size() != RESPONSE_HEADER_SIZE) {
+    if (header_bytes.size() != RESPONSE_HEADER_BYTES) {
         throw std::invalid_argument("Invalid response header length");
     }
 

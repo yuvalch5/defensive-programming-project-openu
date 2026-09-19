@@ -12,6 +12,7 @@
 #include "transfer/Transfer.h"
 #include "me-info//MeInfo.h"
 #include "requests/PublicKeyRequest.h"
+#include "responses/AesKeyResponse.h"
 #include <algorithm>
 
 // Using boost client connecting to server example from page 107 in the study guide
@@ -56,7 +57,7 @@ int main() {
         boost::asio::write(my_socket, boost::asio::buffer(request));
 
         // read the 7 byte response header, it declares how many payload bytes follow
-        std::vector<uint8_t> response_header_bytes(7);
+        std::vector<uint8_t> response_header_bytes(ResponseHeader::RESPONSE_HEADER_BYTES);
         boost::asio::read(my_socket, boost::asio::buffer(response_header_bytes));
 
         ResponseHeader response_header(response_header_bytes);
@@ -114,6 +115,28 @@ int main() {
 
             // send it on the same open connection
             boost::asio::write(my_socket, boost::asio::buffer(key_packed_message));
+
+            // read the response to request 826
+            std::vector<uint8_t> aes_header_bytes(ResponseHeader::RESPONSE_HEADER_BYTES);
+            boost::asio::read(my_socket, boost::asio::buffer(aes_header_bytes));
+            ResponseHeader aes_response_header(aes_header_bytes);
+
+            if (aes_response_header.get_code() != 1602) {
+                throw std::runtime_error("Server did not send an AES key");
+            }
+
+            // the payload size is validated inside AesKeyResponse
+            std::vector<uint8_t> aes_payload(aes_response_header.get_payload_size());
+            boost::asio::read(my_socket, boost::asio::buffer(aes_payload));
+
+            AesKeyResponse aes_key_response(aes_payload);
+
+            // decrypt the AES key with the private RSA key that generated the public one
+            std::vector<uint8_t> encrypted = aes_key_response.get_encrypted_aes_key();
+            std::string aes_key = rsa_private.decrypt(std::string(encrypted.begin(), encrypted.end()));
+
+            std::cout << "aes key size: " << aes_key.size() << std::endl;
+            std::cout << "aes key: " << bytes::convert_bytes_to_hex(std::vector<uint8_t>(aes_key.begin(), aes_key.end())) << std::endl;
         }
 
         my_socket.close();

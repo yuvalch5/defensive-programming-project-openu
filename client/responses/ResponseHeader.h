@@ -4,6 +4,8 @@
 #include <vector>
 
 class ResponseHeader {
+public:
+    static constexpr size_t RESPONSE_HEADER_BYTES = 7;
 private:
     uint8_t version;
     uint16_t code;

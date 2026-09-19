@@ -117,6 +117,7 @@ class Server:
                     client["public_key"] = public_key
                     aes_key = create_aes_key()
                     client["aes_key"] = aes_key
+                    print(f"AES key for {client_name}: {aes_key.hex()}")
                     encrypted_aes_key = RSAEncryption(public_key).rsa_encrypt(aes_key)
                     response_protocol.send_response(RESPONSE_CODES["send_aes_key_to_client"], client["id"] + encrypted_aes_key)
 
