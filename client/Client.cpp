@@ -8,7 +8,8 @@
 #include <format>
 
 #include "crypto/Base64Wrapper.h"
-#include "me-info/MeInfo.h"
+#include "file-management/MeInfo.h"
+#include "file-management/PrivKeyFile.h"
 #include "requests/PublicKeyRequest.h"
 #include "requests/RegistrationRequest.h"
 #include "requests/RequestHeader.h"
@@ -114,9 +115,17 @@ void Client::exchange_keys() {
     std::vector<uint8_t> encrypted = aes_key_response.get_encrypted_aes_key();
     aes_key = rsa_private.decrypt(std::string(encrypted.begin(), encrypted.end()));
 
+    // get the private key from the generated rsa key and encode it in base 64 (according to the project's specifications)
+    const std::string encoded_private_key = Base64Wrapper::encode(rsa_private.getPrivateKey());
+
     // add client name, client id and private key to me.info
-    const MeInfo me_info(transfer.get_client_name(), client_id, Base64Wrapper::encode(rsa_private.getPrivateKey()));
-    me_info.save_me_info(MeInfo::ME_INFO_PATH);
+    const MeInfo me_info(MeInfo::ME_INFO_PATH, transfer.get_client_name(), client_id, encoded_private_key);
+    me_info.save_me_info();
+
+    // Create a new priv.key file and insert the private key inside it
+    const PrivKeyFile priv_key_file(PrivKeyFile::PRIVATE_KEY_PATH);
+    priv_key_file.save_private_key_file(encoded_private_key);
+
 }
 
 

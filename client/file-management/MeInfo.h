@@ -4,7 +4,9 @@
 #include <string>
 #include <array>
 
-class MeInfo {
+#include "ClientFile.h"
+
+class MeInfo : public ClientFile {
 private:
     std::string client_name;
     std::array<uint8_t, CLIENT_ID_BYTES> client_id;
@@ -13,11 +15,13 @@ private:
 public:
     static constexpr const char* ME_INFO_PATH = "me.info";
 
-    MeInfo(const std::string& client_name, const std::array<uint8_t, CLIENT_ID_BYTES>& client_id, const std::string& private_key);
+    // write a new me.info after registering to the server
+    MeInfo(const std::string& file_path, const std::string& client_name, const std::array<uint8_t, CLIENT_ID_BYTES>& client_id, const std::string& private_key);
 
-    static bool does_me_info_exist(const std::string& me_info_path);
+    // read an existing me.info when client already exists
+    MeInfo(const std::string& file_path);
 
-    void save_me_info(const std::string& me_info_path) const;
+    void save_me_info() const;
 
     const std::string& get_client_name() const;
     const std::array<uint8_t, CLIENT_ID_BYTES>& get_client_id() const;

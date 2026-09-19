@@ -22,8 +22,8 @@ add_executable(client
         transfer/Transfer.h
         protocol/Validation.cpp
         protocol/Validation.h
-        me-info/MeInfo.cpp
-        me-info/MeInfo.h
+        file-management/MeInfo.cpp
+        file-management/MeInfo.h
         crypto/AESWrapper.cpp
         crypto/AESWrapper.h
         crypto/RSAWrapper.cpp
@@ -39,6 +39,10 @@ add_executable(client
         Client.cpp
         Client.h
         protocol/ResponseCodes.h
+        file-management/ClientFile.cpp
+        file-management/ClientFile.h
+        file-management/PrivKeyFile.cpp
+        file-management/PrivKeyFile.h
 )
 set(CRYPTOPP_ROOT "C:/cryptopp")
 

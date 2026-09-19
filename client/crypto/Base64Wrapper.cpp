@@ -6,7 +6,8 @@ std::string Base64Wrapper::encode(const std::string& str)
 	std::string encoded;
 	CryptoPP::StringSource ss(str, true,
 		new CryptoPP::Base64Encoder(
-			new CryptoPP::StringSink(encoded)
+			new CryptoPP::StringSink(encoded),
+			false // set 'insertLineBreaks' to false, so the key wont be broken into separate lines, and would be sent as 1 long line instead
 		) // Base64Encoder
 	); // StringSource
 

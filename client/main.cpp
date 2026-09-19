@@ -1,11 +1,11 @@
 #include <iostream>
 #include "Client.h"
-#include "me-info/MeInfo.h"
+#include "file-management/MeInfo.h"
 
 int main() {
     try {
         // a client registers only once - if me.info exists it is already known to the server
-        if (MeInfo::does_me_info_exist(MeInfo::ME_INFO_PATH)) {
+        if (MeInfo(MeInfo::ME_INFO_PATH).does_file_exist()) {
             std::cout << "Client is already registered, reconnect request is not implemented yet" << std::endl;
             return 0;
         }
