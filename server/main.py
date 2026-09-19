@@ -1,7 +1,7 @@
 from server import Server
 
 def main():
-    # set new server a init a port
+    # set new server and init a port
     try:
         server = Server()
     except ValueError as error:

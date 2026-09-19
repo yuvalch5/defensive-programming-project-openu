@@ -1,0 +1,34 @@
+#ifndef CLIENT_CLIENT_H
+#define CLIENT_CLIENT_H
+#include <boost/asio/io_context.hpp>
+#include <boost/asio/ip/tcp.hpp>
+
+#include "crypto/RSAWrapper.h"
+#include "protocol/Bytes.h"
+#include "responses/ResponseHeader.h"
+#include "transfer/Transfer.h"
+
+class Request;
+
+class Client {
+private:
+    static constexpr uint32_t MAX_PAYLOAD_BYTES = 1024; // protect the client from reading/handling/receiving an extremely large payload size (trying to prevent a DDoS attack for example)
+    Transfer transfer;
+    boost::asio::io_context io_context;
+    boost::asio::ip::tcp::socket socket;
+    std::array<uint8_t, CLIENT_ID_BYTES> client_id{};
+    RSAPrivateWrapper rsa_private;
+    std::string aes_key;
+    void connect();
+
+    void send_request(const Request& request);
+    ResponseHeader receive_response_header();
+    std::vector<uint8_t> receive_payload(uint32_t payload_size);
+
+public:
+    Client(const std::string& transfer_path);
+    void register_client();
+    void exchange_keys();
+};
+
+#endif //CLIENT_CLIENT_H

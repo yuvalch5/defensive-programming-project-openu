@@ -36,6 +36,9 @@ add_executable(client
         requests/PublicKeyRequest.h
         responses/AesKeyResponse.cpp
         responses/AesKeyResponse.h
+        Client.cpp
+        Client.h
+        protocol/ResponseCodes.h
 )
 set(CRYPTOPP_ROOT "C:/cryptopp")
 
