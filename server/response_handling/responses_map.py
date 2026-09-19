@@ -11,5 +11,5 @@ RESPONSE_PAYLOAD_SIZES = {
     RESPONSE_CODES["registration_success"]: 16,
     RESPONSE_CODES["registration_fail"]: 0,
     RESPONSE_CODES["send_aes_key_to_client"]: None, # the key size is not a constant, will be treated separately later
-    RESPONSE_CODES["general_error"]: None,
+    RESPONSE_CODES["general_error"]: 0,
 }

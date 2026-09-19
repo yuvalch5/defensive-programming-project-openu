@@ -11,6 +11,8 @@
 #include "responses/ResponseHeader.h"
 #include "transfer/Transfer.h"
 #include "me-info//MeInfo.h"
+#include "requests/PublicKeyRequest.h"
+#include <algorithm>
 
 // Using boost client connecting to server example from page 107 in the study guide
 int main() {
@@ -29,7 +31,7 @@ int main() {
 
         // set up the connection objects
         boost::asio::io_context io_context;
-        boost::asio::ip::tcp::socket s(io_context);
+        boost::asio::ip::tcp::socket my_socket(io_context);
         boost::asio::ip::tcp::resolver resolver(io_context);
 
         // build the registration request - the client id is zeroed, the server ignores it on code 825
@@ -46,16 +48,16 @@ int main() {
         std::cout << bytes::convert_bytes_to_hex(request) << std::endl;
 
         // connect to the server
-        boost::asio::connect(s, resolver.resolve(address, port));
+        boost::asio::connect(my_socket, resolver.resolve(address, port));
 
         std::cout << "Connected to " << address << ":" << port << std::endl;
 
         // send the request
-        boost::asio::write(s, boost::asio::buffer(request));
+        boost::asio::write(my_socket, boost::asio::buffer(request));
 
         // read the 7 byte response header, it declares how many payload bytes follow
         std::vector<uint8_t> response_header_bytes(7);
-        boost::asio::read(s, boost::asio::buffer(response_header_bytes));
+        boost::asio::read(my_socket, boost::asio::buffer(response_header_bytes));
 
         ResponseHeader response_header(response_header_bytes);
 
@@ -65,8 +67,13 @@ int main() {
 
         // registration succeeded - read the new client id and store the client identity
         if (response_header.get_code() == 1600) {
+            // Defend the program - check that the payload size is not too large or too small before handling it
+            if (response_header.get_payload_size() != CLIENT_ID_BYTES) {
+                throw std::invalid_argument("Invalid registration response payload size");
+            }
+
             std::vector<uint8_t> response_payload(response_header.get_payload_size());
-            boost::asio::read(s, boost::asio::buffer(response_payload));
+            boost::asio::read(my_socket, boost::asio::buffer(response_payload));
 
             RegistrationResponse registration_response(response_payload);
             std::array<uint8_t, CLIENT_ID_BYTES> new_client_id = registration_response.get_client_id();
@@ -83,9 +90,33 @@ int main() {
             // add client name, client id and private key to me.info
             MeInfo me_info(transfer.get_client_name(), new_client_id, private_key);
             me_info.save_me_info(MeInfo::ME_INFO_PATH);
+
+            // get the public key
+            std::string public_key_string = rsa_private.getPublicKey();
+
+            // check that the string is the same size as the expected public key bytes
+            if (public_key_string.size() != PublicKeyRequest::PUBLIC_KEY_BYTES) {
+                throw std::runtime_error("Unexpected public key size");
+            }
+
+            // copy the generated public key string to the public key array
+            std::array<uint8_t, PublicKeyRequest::PUBLIC_KEY_BYTES> public_key{};
+            std::copy(public_key_string.begin(), public_key_string.end(), public_key.begin());
+
+            // build request 826
+            PublicKeyRequest public_key_request(transfer.get_client_name(), public_key);
+            RequestHeader public_key_header(new_client_id, public_key_request.get_code(), public_key_request.get_payload_size());
+
+            // join the header and the payload into a single buffer of 438 bytes
+            std::vector<uint8_t> key_packed_message = public_key_header.pack_header();
+            std::vector<uint8_t> key_packed_payload = public_key_request.pack_payload();
+            key_packed_message.insert(key_packed_message.end(), key_packed_payload.begin(), key_packed_payload.end()); // append the payload to the header
+
+            // send it on the same open connection
+            boost::asio::write(my_socket, boost::asio::buffer(key_packed_message));
         }
 
-        s.close();
+        my_socket.close();
     }
     catch (const std::exception& error) {
         std::cerr << "Exception: " << error.what() << std::endl;

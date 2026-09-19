@@ -1,5 +1,7 @@
 from pathlib import Path
 
+from crypto.create_aes_key import create_aes_key
+from crypto.rsa_encryption import RSAEncryption
 from request_handling.public_key_request import PublicKeyRequest
 from request_handling.registration_request import RegistrationRequest
 from request_handling.request_protocol import RequestProtocol
@@ -91,7 +93,7 @@ class Server:
                 except ValueError as error:
                     print(f"Registration failed: {error}")
                     response_protocol.send_response(RESPONSE_CODES["registration_fail"])
-                    return
+                    continue
 
                 response_protocol.send_response(RESPONSE_CODES["registration_success"], client_id)
                 print(f"Registered client {client_name}: {client_id.hex()}")
@@ -102,10 +104,27 @@ class Server:
                     public_key_request = PublicKeyRequest()
                     client_name, public_key = public_key_request.parse_payload(payload)
 
+                    # response 1602 - got the public key from the client, sending an encrypted AES key
+                    if client_name not in self.clients:
+                        raise ValueError(f"Client {client_name} not registered")
+
+                    client = self.clients[client_name]
+
+                    if header.client_id != client["id"]:
+                        raise ValueError(f"Client id in the header of the request does not match the client id of client {client_name}")
+
+                    # save the public key for the client
+                    client["public_key"] = public_key
+                    aes_key = create_aes_key()
+                    client["aes_key"] = aes_key
+                    encrypted_aes_key = RSAEncryption(public_key).rsa_encrypt(aes_key)
+                    response_protocol.send_response(RESPONSE_CODES["send_aes_key_to_client"], client["id"] + encrypted_aes_key)
+
+
                 except ValueError as error:
                     print(f"Invalid public key request: {error}")
                     response_protocol.send_response(RESPONSE_CODES["general_error"])
-                    return
+                    continue
 
                 print(f"Received a public key from {client_name}, public key has {len(public_key)} bytes")
 
