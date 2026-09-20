@@ -3,6 +3,7 @@ from pathlib import Path
 from crypto.create_aes_key import create_aes_key
 from crypto.rsa_encryption import RSAEncryption
 from request_handling.public_key_request import PublicKeyRequest
+from request_handling.reconnect_request import ReconnectRequest
 from request_handling.registration_request import RegistrationRequest
 from request_handling.request_protocol import RequestProtocol
 from request_handling.requests_map import REQUEST_CODES
@@ -128,6 +129,36 @@ class Server:
                     continue
 
                 print(f"Received a public key from {client_name}, public key has {len(public_key)} bytes")
+
+            # Reconnect request handling
+            elif header.code == REQUEST_CODES["reconnect"]:
+                try:
+                    reconnect_request = ReconnectRequest()
+                    client_name = reconnect_request.parse_payload(payload)
+
+                    if client_name not in self.clients:
+                        raise ValueError(f"Non existing client {client_name} cannot reconnect")
+
+                    client = self.clients[client_name]
+
+                    if header.client_id != client["id"]:
+                        raise ValueError(f"Client id in the header of the request does not match the client id of client {client_name}")
+
+                    if client["public_key"] is None:
+                        raise ValueError(f"Client {client_name} has no public key stored")
+
+                    # an existing client gets a new aes key which is encrypted with the public key that is already stored for them
+                    aes_key = create_aes_key()
+                    client["aes_key"] = aes_key
+                    encrypted_aes_key = RSAEncryption(client["public_key"]).rsa_encrypt(aes_key)
+                    response_protocol.send_response(RESPONSE_CODES["reconnect_success"], client["id"] + encrypted_aes_key)
+
+                except ValueError as error:
+                    print(f"Reconnect failed: {error}")
+                    response_protocol.send_response(RESPONSE_CODES["reconnect_fail"], header.client_id)
+                    continue
+
+                print(f"Client {client_name} reconnected, new AES key: {aes_key.hex()}")
 
 
 

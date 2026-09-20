@@ -2,6 +2,10 @@
 
 #include <format>
 #include <stdexcept>
+#include <boost/property_tree/json_parser/error.hpp>
+
+constexpr size_t HEX_CHARS_PER_BYTE = 2;
+constexpr size_t HEX_BASE = 16;
 
 uint32_t bytes::convert_bytes_to_number(const std::vector<uint8_t>& bytes, const size_t from_index, const size_t to_index) {
     if (to_index >= bytes.size() || from_index > to_index) {
@@ -52,3 +56,23 @@ std::vector<uint8_t> bytes::pack_string_field(const std::string& value, const si
 
     return field;
 }
+
+// converts a hex text to bytes
+// each 2 hex text chars are equal to 1 bytes, so the amount of hex text chars must be even
+std::vector<uint8_t> bytes::convert_hex_to_bytes(const std::string& hex_text) {
+    std::vector<uint8_t> result;
+
+    // Check that the text's length is even
+    if (hex_text.size() % HEX_CHARS_PER_BYTE != 0) {
+        throw std::invalid_argument(std::format("Hex text length must be even, got {}", hex_text.size()));
+    }
+
+    for (size_t i = 0; i < hex_text.size(); i += HEX_CHARS_PER_BYTE) {
+        std::string two_characters = hex_text.substr(i, HEX_CHARS_PER_BYTE); // take the next 2 characters from the text
+        uint8_t byte = static_cast<uint8_t>(std::stoul(two_characters, nullptr, HEX_BASE)); // convert the 2 characters to a number in hex base (16), and cast into a single byte (uint8_t)
+        result.push_back(byte);
+    }
+
+    return result;
+}
+

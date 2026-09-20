@@ -16,8 +16,17 @@
 #include "responses/AesKeyResponse.h"
 #include "responses/RegistrationResponse.h"
 #include "protocol/ResponseCodes.h"
+#include "requests/ReconnectRequest.h"
 
 Client::Client(const std::string& transfer_file_path) : transfer(transfer_file_path), socket(io_context) {
+    const PrivKeyFile priv_key_file(PrivKeyFile::PRIVATE_KEY_PATH);
+
+    if (priv_key_file.does_file_exist()) {
+        rsa_private = std::make_unique<RSAPrivateWrapper>(Base64Wrapper::decode(priv_key_file.load_private_key_file())); // client is already registered - use key in priv.key file
+    } else {
+        rsa_private = std::make_unique<RSAPrivateWrapper>(); // client is not registered yet, generate a new pair of keys
+    }
+
     connect(); // client always attempts to connect to the server
 }
 
@@ -84,7 +93,7 @@ void Client::register_client() {
 // PRIVATE AND PUBLIC KEY EXCHANGE HANDLER - sends the client public key and receives an encrypted aes key in return
 void Client::exchange_keys() {
     // get the public key
-    std::string public_key_string = rsa_private.getPublicKey();
+    std::string public_key_string = rsa_private->getPublicKey();
 
     // check that the string is the same size as the expected public key bytes
     if (public_key_string.size() != PublicKeyRequest::PUBLIC_KEY_BYTES) {
@@ -113,10 +122,10 @@ void Client::exchange_keys() {
 
     // decrypt the AES key with the private RSA key that generated the public one (the aes key was encrypted at the server and can only be decrypted by the private key that was generated earlier at the client)
     std::vector<uint8_t> encrypted = aes_key_response.get_encrypted_aes_key();
-    aes_key = rsa_private.decrypt(std::string(encrypted.begin(), encrypted.end()));
+    aes_key = rsa_private->decrypt(std::string(encrypted.begin(), encrypted.end()));
 
     // get the private key from the generated rsa key and encode it in base 64 (according to the project's specifications)
-    const std::string encoded_private_key = Base64Wrapper::encode(rsa_private.getPrivateKey());
+    const std::string encoded_private_key = Base64Wrapper::encode(rsa_private->getPrivateKey());
 
     // add client name, client id and private key to me.info
     const MeInfo me_info(MeInfo::ME_INFO_PATH, transfer.get_client_name(), client_id, encoded_private_key);
@@ -125,7 +134,27 @@ void Client::exchange_keys() {
     // Create a new priv.key file and insert the private key inside it
     const PrivKeyFile priv_key_file(PrivKeyFile::PRIVATE_KEY_PATH);
     priv_key_file.save_private_key_file(encoded_private_key);
+}
 
+void Client::reconnect() {
+    MeInfo me_info(MeInfo::ME_INFO_PATH);
+    me_info.load_me_info();
+
+    client_id = me_info.get_client_id();
+    const ReconnectRequest reconnect_request(me_info.get_client_name());
+    send_request(reconnect_request);
+
+    const ResponseHeader response_header = receive_response_header();
+
+    if (response_header.get_code() != RESPONSE_CODES::RECONNECT_SUCCESS) {
+        throw std::runtime_error("Reconnection request was refused by the server");
+    }
+
+    // responses 1602, 1605 have the same payload structure
+    const AesKeyResponse aes_key_response(receive_payload(response_header.get_payload_size()));
+
+    const std::vector<uint8_t> encrypted = aes_key_response.get_encrypted_aes_key();
+    aes_key = rsa_private->decrypt(std::string(encrypted.begin(), encrypted.end()));
 }
 
 

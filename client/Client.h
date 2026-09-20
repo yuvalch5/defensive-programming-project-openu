@@ -2,6 +2,7 @@
 #define CLIENT_CLIENT_H
 #include <boost/asio/io_context.hpp>
 #include <boost/asio/ip/tcp.hpp>
+#include <memory>
 
 #include "crypto/RSAWrapper.h"
 #include "protocol/Bytes.h"
@@ -17,7 +18,7 @@ private:
     boost::asio::io_context io_context;
     boost::asio::ip::tcp::socket socket;
     std::array<uint8_t, CLIENT_ID_BYTES> client_id{};
-    RSAPrivateWrapper rsa_private;
+    std::unique_ptr<RSAPrivateWrapper> rsa_private; // use a pointer so the client can allocate a new key if they are not registered yet, or reuse an existing key in priv.key if they are already registered
     std::string aes_key;
     void connect();
 
@@ -29,6 +30,7 @@ public:
     Client(const std::string& transfer_path);
     void register_client();
     void exchange_keys();
+    void reconnect();
 };
 
 #endif //CLIENT_CLIENT_H
