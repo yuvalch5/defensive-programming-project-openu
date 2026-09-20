@@ -22,6 +22,11 @@ Transfer::Transfer(const std::string& path_to_file) {
         throw std::invalid_argument("Sever ip cannot be empty");
     }
 
+    file_path = boost_tree.get<std::string>("server.file_path");
+    if (file_path.empty()) {
+        throw std::invalid_argument("File path cannot be empty");
+    }
+
     // max port can contain 16 bits max, but to allow exception handling for larger values, the port reading in handled at 32 bits
     const uint32_t port_number = boost_tree.get<uint32_t>("server.port");
     if (port_number < MIN_PORT_NUMBER || port_number > MAX_PORT_NUMBER) {
@@ -41,6 +46,10 @@ uint16_t Transfer::get_server_port() const {
 
 std::string Transfer::get_client_name() const {
     return client_name;
+}
+
+std::string Transfer::get_file_path() const {
+    return file_path;
 }
 
 
