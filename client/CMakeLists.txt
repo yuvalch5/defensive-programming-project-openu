@@ -45,6 +45,8 @@ add_executable(client
         file-management/PrivKeyFile.h
         requests/ReconnectRequest.cpp
         requests/ReconnectRequest.h
+        crypto/AESChunkEncryptor.cpp
+        crypto/AESChunkEncryptor.h
 )
 set(CRYPTOPP_ROOT "C:/cryptopp")
 
