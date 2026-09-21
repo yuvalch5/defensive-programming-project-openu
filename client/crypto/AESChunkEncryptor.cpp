@@ -28,7 +28,7 @@ std::vector<uint8_t> AESChunkEncryptor::take_encrypted() {
 
 // closes the stream, adds padding and returns the last bytes
 std::vector<uint8_t> AESChunkEncryptor::finish() {
-    filter.MessageEnd(); // no more data - end the chunk encryption
+    filter.MessageEnd(); // no more data - end the chunk encryption and add the padding
     return take_encrypted();
 }
 

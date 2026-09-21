@@ -36,14 +36,14 @@ std::string bytes::convert_bytes_to_hex(const std::vector<uint8_t>& data) {
     return result;
 }
 
-std::vector<uint8_t> bytes::pack_string_field(const std::string& value, const size_t field_size) {
-    if (value.size() >= field_size) {
+std::vector<uint8_t> bytes::pack_string_field(const std::string& string_value, const size_t field_size) {
+    if (string_value.size() >= field_size) {
         throw std::invalid_argument("String value is too long for the field, cannot add a null terminator");
     }
 
     std::vector<uint8_t> field;
 
-    for (const char character : value) {
+    for (const char character : string_value) {
         field.push_back(static_cast<uint8_t>(character));
     }
 
@@ -74,5 +74,28 @@ std::vector<uint8_t> bytes::convert_hex_to_bytes(const std::string& hex_text) {
     }
 
     return result;
+}
+
+std::vector<uint8_t> bytes::pack_numeric_field(uint32_t numeric_value, const size_t field_size) {
+    std::vector<uint8_t> result_in_bytes;
+    uint32_t remaining = numeric_value;
+
+    for (size_t i = 0; i < field_size; i++) {
+        result_in_bytes.push_back(static_cast<uint8_t>(remaining % MAX_BYTE_SIZE));
+        remaining /= MAX_BYTE_SIZE;
+    }
+
+    // There is a remainder after finishing all the iterations, this means that the field is too large
+    if (remaining != 0) {
+        throw std::invalid_argument("Numeric value is too long for the field");
+    }
+
+    return result_in_bytes;
+}
+
+// Appends a field of bytes into a bytes vector
+// Specifically used in the case of sending a file in packets
+void bytes::append_field(std::vector<uint8_t>& payload, const std::vector<uint8_t>& field) {
+    payload.insert(payload.end(), field.begin(), field.end());
 }
 

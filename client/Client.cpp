@@ -4,9 +4,12 @@
 #include <boost/asio/read.hpp>
 #include <boost/asio/write.hpp>
 #include <algorithm>
+#include <filesystem>
 #include <stdexcept>
 #include <format>
+#include <fstream>
 
+#include "crypto/AESChunkEncryptor.h"
 #include "crypto/Base64Wrapper.h"
 #include "file-management/MeInfo.h"
 #include "file-management/PrivKeyFile.h"
@@ -17,6 +20,7 @@
 #include "responses/RegistrationResponse.h"
 #include "protocol/ResponseCodes.h"
 #include "requests/ReconnectRequest.h"
+#include "requests/SendFileRequest.h"
 
 Client::Client(const std::string& transfer_file_path) : transfer(transfer_file_path), socket(io_context) {
     const PrivKeyFile priv_key_file(PrivKeyFile::PRIVATE_KEY_PATH);
@@ -157,4 +161,55 @@ void Client::reconnect() {
     aes_key = rsa_private->decrypt(std::string(encrypted.begin(), encrypted.end()));
 }
 
+// SEND FILE REQUEST HANDLER - encrypts the file and sends it to the server in packets
+void Client::send_file() {
+    const std::string file_path = transfer.get_file_path();
+
+    // Opening the file in binary mode because the type of content inside of it is unknown
+    std::ifstream file(file_path, std::ios::binary);
+
+    if (!file.is_open()) {
+        throw std::runtime_error(std::format("Could not open the file '{}', so it could not be sent", file_path));
+    }
+
+    const uint32_t original_size = static_cast<uint32_t>(std::filesystem::file_size(file_path));
+    const uint32_t content_size = AESChunkEncryptor::calculate_encrypted_size(original_size);
+
+    const uint32_t full_packets = original_size / CHUNK_BYTES_SIZE;
+
+    // a partial chunk at the end still needs to fill a packet of its own
+    const uint32_t has_leftover = (original_size % CHUNK_BYTES_SIZE != 0) ? 1 : 0;
+
+
+    // an empty file is sent as one packet that contains only the padding
+    const uint32_t total_packets = std::max<uint32_t>(1, full_packets + has_leftover); // only 1 packet if file is empty, else send the amount of full packets + 1 more packet is there is a partial packet
+
+
+    // remove the path prefix from the file name, as the server saves only the filename
+    const std::string file_name = std::filesystem::path(file_path).filename().string();
+
+    // use the AESChunkEncryptor to send the file in chunks
+    AESChunkEncryptor encryptor(aes_key);
+    uint32_t bytes_sent = 0;
+
+    for (uint32_t packet_number = 1; packet_number <= total_packets; packet_number++) {
+        const uint32_t bytes_left = original_size - bytes_sent;
+        const uint32_t bytes_to_read = std::min(CHUNK_BYTES_SIZE, bytes_left); // if there is less then 4096 bytes left to read, this amount will be read instead of 4096 bytes
+
+        std::string chunk(bytes_to_read, '\0'); // initialize the chunk with zeroes
+        file.read(chunk.data(), bytes_to_read); // read the next 4096 (or the leftover) bytes
+        bytes_sent += bytes_to_read;
+
+        std::vector<uint8_t> encrypted_chunk = encryptor.encrypt_chunk(std::vector<uint8_t>(chunk.begin(), chunk.end())); // encrypt the current chunk with AES
+
+        // the last packet closes the stream and adds padding (via encryptor.finish() )
+        if (packet_number == total_packets) {
+            bytes::append_field(encrypted_chunk, encryptor.finish());
+        }
+
+        // send the chunk
+        const SendFileRequest file_request(content_size, original_size, static_cast<uint16_t>(packet_number), static_cast<uint16_t>(total_packets), file_name, encrypted_chunk);
+        send_request(file_request);
+    }
+}
 

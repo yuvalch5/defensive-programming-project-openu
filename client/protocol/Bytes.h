@@ -13,9 +13,14 @@ namespace bytes {
     std::string convert_bytes_to_hex(const std::vector<uint8_t>& data);
 
     // packs strings into bytes according to the field size
-    std::vector<uint8_t> pack_string_field(const std::string& value, const size_t field_size);
+    std::vector<uint8_t> pack_string_field(const std::string& string_value, const size_t field_size);
 
     std::vector<uint8_t> convert_hex_to_bytes(const std::string& hex_text);
+
+    std::vector<uint8_t> pack_numeric_field(uint32_t numeric_value, const size_t field_size);
+
+
+    void append_field(std::vector<uint8_t>& payload, const std::vector<uint8_t>& field);
 }
 
 #endif //CLIENT_BYTES_H
