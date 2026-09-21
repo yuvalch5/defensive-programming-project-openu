@@ -4,6 +4,7 @@ import struct
 
 REQUEST_HEADER_SIZE = 23
 STRUCT_HEADER_PARSING_SETTINGS = "<16sBHI"
+MAX_PAYLOAD_BYTES = 1024 * 1024 # preventing a disproportional memory allocation from a single request
 
 class RequestProtocol:
     def __init__(self, conn):
@@ -47,8 +48,11 @@ class RequestProtocol:
             raise ValueError(f"Invalid protocol version, expected: {PROTOCOL_VERSION}, received: {request_header.version}")
         if request_header.code not in REQUEST_PAYLOAD_SIZES:
             raise ValueError(f"Invalid request code {request_header.code} is not recognized by the server")
+        if request_header.payload_size > MAX_PAYLOAD_BYTES:
+            raise ValueError(f"Payload size {request_header.payload_size} exceeds the maximum of {MAX_PAYLOAD_BYTES}")
 
         expected_size = REQUEST_PAYLOAD_SIZES[request_header.code]
 
-        if request_header.payload_size != expected_size:
+        # a request with a non fixed payload size declares its  own size in the header
+        if expected_size is not None and request_header.payload_size != expected_size:
             raise ValueError(f"Request code {request_header.code} uses invalid size {request_header.payload_size}, expected {REQUEST_PAYLOAD_SIZES[request_header.code]}")
