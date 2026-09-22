@@ -1,12 +1,20 @@
 import os
 from crypto.aes_chunk_decryptor import AESChunkDecryptor
+from checksum.cksum import memcrc
+
 CLIENT_FILES_FOLDER = "client_files"
+MAX_TOTAL_PACKETS_AMOUNT = 65535 # total packets are represented by 2 bytes, the largest number that can be represented by it is 65535
+CHUNK_BYTES_SIZE = 4096 # every file is sent in blocks of 4096 bytes
+MAX_FILE_BYTES = MAX_TOTAL_PACKETS_AMOUNT * CHUNK_BYTES_SIZE # the max file size that can be received
 
 # A class which handles the process of receiving several packets to build a full file sent by the client
 class FileFromClient:
     def __init__(self, client_name, file_name, aes_key, original_size, total_packets_amount):
-        self.client_name = client_name
+        if original_size > MAX_FILE_BYTES:
+            raise ValueError(f"File '{file_name}' is too large, expected max of {MAX_FILE_BYTES} bytes, got {original_size} bytes")
+
         self.original_size = original_size
+        self.client_name = client_name
         self.total_packets_amount = total_packets_amount
         self.decryptor = AESChunkDecryptor(aes_key)
         self.current_packet_number = 1
@@ -59,6 +67,12 @@ class FileFromClient:
     def finish_receiving_file(self):
         self.file.close()
 
+    # read the saved file and calculate its CRC, so it can be sent to the client for verification
+    def calculate_file_crc(self):
+        with open(self.file_path, "rb") as file:
+            file_content = file.read(MAX_FILE_BYTES) # also prevent the read function to read files larger than the max allowed size in case a malicious user somehow bypasses the check in the constructor
+
+        return memcrc(file_content)
 
 
 

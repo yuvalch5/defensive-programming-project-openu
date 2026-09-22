@@ -15,6 +15,8 @@ class Client {
 private:
     static constexpr uint32_t CHUNK_BYTES_SIZE = 4096; // every files is sent in blocks of 4096 bytes. AES block is 16 bytes, so chunk contains 256 blocks of data encrypted by AES
     static constexpr uint32_t MAX_PAYLOAD_BYTES = 1024; // protect the client from reading/handling/receiving an extremely large payload size (trying to prevent a DDoS attack for example)
+    static constexpr uint32_t MAX_TOTAL_PACKETS_AMOUNT = 65535; // total packets are represented by 2 bytes, the largest number that can be represented by it is 65535
+    static constexpr uint32_t MAX_FILE_BYTES = MAX_TOTAL_PACKETS_AMOUNT * CHUNK_BYTES_SIZE; // the max file size that can be sent is equal to the largest possible total packets value multiplied by the size of the chunks sent in each packet
     Transfer transfer;
     boost::asio::io_context io_context;
     boost::asio::ip::tcp::socket socket;

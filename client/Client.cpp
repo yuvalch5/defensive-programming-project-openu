@@ -9,6 +9,7 @@
 #include <format>
 #include <fstream>
 
+#include "checksum/cksum.h"
 #include "crypto/AESChunkEncryptor.h"
 #include "crypto/Base64Wrapper.h"
 #include "file-management/MeInfo.h"
@@ -173,7 +174,14 @@ void Client::send_file() {
         throw std::runtime_error(std::format("Could not open the file '{}', so it could not be sent", file_path));
     }
 
-    const uint32_t original_size = static_cast<uint32_t>(std::filesystem::file_size(file_path));
+    const uintmax_t file_size = std::filesystem::file_size(file_path);
+
+    if (file_size > MAX_FILE_BYTES) {
+        throw std::runtime_error(std::format("File '{}' is too large, expected max of {} bytes, got {} bytes", file_path, MAX_FILE_BYTES, file_size));
+    }
+
+    const uint32_t original_size = static_cast<uint32_t>(file_size);
+
     const uint32_t content_size = AESChunkEncryptor::calculate_encrypted_size(original_size);
 
     const uint32_t full_packets = original_size / CHUNK_BYTES_SIZE;
@@ -189,6 +197,16 @@ void Client::send_file() {
     // remove the path prefix from the file name, as the server saves only the filename
     const std::string file_name = std::filesystem::path(file_path).filename().string();
 
+    // read the file for calculating crc for the file before starting to send it to the server
+    std::string file_content(original_size, '\0');
+    file.read(file_content.data(), original_size);
+
+    if (!file) {
+        throw std::runtime_error(std::format("Could not read the full content of file '{}'", file_path));
+    }
+
+    const uint32_t client_crc = static_cast<uint32_t>(memcrc(file_content.data(), file_content.size()));
+
     // use the AESChunkEncryptor to send the file in chunks
     AESChunkEncryptor encryptor(aes_key);
     uint32_t bytes_sent = 0;
@@ -197,9 +215,9 @@ void Client::send_file() {
         const uint32_t bytes_left = original_size - bytes_sent;
         const uint32_t bytes_to_read = std::min(CHUNK_BYTES_SIZE, bytes_left); // if there is less then 4096 bytes left to read, this amount will be read instead of 4096 bytes
 
-        std::string chunk(bytes_to_read, '\0'); // initialize the chunk with zeroes
-        file.read(chunk.data(), bytes_to_read); // read the next 4096 (or the leftover) bytes
-        bytes_sent += bytes_to_read;
+        std::string chunk; // the chunk that will be encrypted and sent in the current packet
+        chunk.assign(file_content, bytes_sent, bytes_to_read); // take the next 4096 (or the leftover) bytes out of the buffer
+        bytes_sent += bytes_to_read; // advance to the next bytes in the file
 
         std::vector<uint8_t> encrypted_chunk = encryptor.encrypt_chunk(std::vector<uint8_t>(chunk.begin(), chunk.end())); // encrypt the current chunk with AES
 
@@ -223,5 +241,6 @@ void Client::send_file() {
     const FileReceivedResponse file_received_response(receive_payload(response_header.get_payload_size()));
 
     std::cout << "Server received '" << file_received_response.get_file_name() << "', CRC: " << file_received_response.get_crc() << std::endl;
+    std::cout << "Client calculated CRC: " << client_crc << std::endl;
 }
 

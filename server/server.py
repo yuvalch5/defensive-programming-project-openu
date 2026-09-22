@@ -199,7 +199,7 @@ class Server:
                         client_id_field = current_client["id"]
                         content_size_field = struct.pack("<I", content_size)
                         file_name_field = pack_name_field(file_name)
-                        crc_field = struct.pack("<I", 0)  # TODO: CRC is still not done yet
+                        crc_field = struct.pack("<I", file_from_client.calculate_file_crc()) # < - little-endian, I - unsigned int of size of 32 bytes
 
                         payload_to_send = client_id_field + content_size_field + file_name_field + crc_field
                         response_protocol.send_response(RESPONSE_CODES["file_received"], payload_to_send)
