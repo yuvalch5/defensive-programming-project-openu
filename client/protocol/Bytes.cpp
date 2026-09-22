@@ -99,3 +99,27 @@ void bytes::append_field(std::vector<uint8_t>& payload, const std::vector<uint8_
     payload.insert(payload.end(), field.begin(), field.end());
 }
 
+std::string bytes::unpack_string_field(const std::vector<uint8_t>& data, const size_t from_index, const size_t field_size) {
+    size_t read_upper_bound = from_index + field_size;
+
+    // cannot read outside of the bound of the vector
+    if (read_upper_bound > data.size()) {
+        throw std::out_of_range("String field exceeds the data length");
+    }
+
+    std::string result_name;
+
+    for (size_t i = from_index; i < read_upper_bound; i++) {
+        // found the null terminator
+        if (data[i] == 0) {
+            return result_name;
+        }
+
+        // concat the current char to the name
+        result_name += static_cast<char>(data[i]);
+    }
+
+    // no null terminator found
+    throw std::invalid_argument("Could not find a null terminator in the string field");
+}
+

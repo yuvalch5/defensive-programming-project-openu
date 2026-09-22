@@ -2,14 +2,18 @@ from pathlib import Path
 
 from crypto.create_aes_key import create_aes_key
 from crypto.rsa_encryption import RSAEncryption
+from file_handling.file_from_client import FileFromClient
 from request_handling.public_key_request import PublicKeyRequest
 from request_handling.reconnect_request import ReconnectRequest
 from request_handling.registration_request import RegistrationRequest
 from request_handling.request_protocol import RequestProtocol
 from request_handling.requests_map import REQUEST_CODES
+from request_handling.send_file_request import SendFileRequest
+from response_handling.pack_fields import pack_name_field
 from response_handling.response_protocol import ResponseProtocol
 import socket
 import uuid
+import struct
 
 from response_handling.responses_map import RESPONSE_CODES
 
@@ -62,6 +66,7 @@ class Server:
         client_uuid = uuid.uuid4().bytes
         self.clients[client_name] = {
             "id": client_uuid,
+            "name": client_name,
             "public_key": None,
             "aes_key": None,
         }
@@ -70,6 +75,8 @@ class Server:
     def handle_connection(self, conn):
         request_protocol = RequestProtocol(conn)
         response_protocol = ResponseProtocol(conn)
+        current_client = None # current client which is handled by the server
+        file_from_client = None # the file currently being received by the server
 
         while True:
             try:
@@ -90,6 +97,7 @@ class Server:
                     registration_request = RegistrationRequest()
                     client_name = registration_request.parse_payload(payload)
                     client_id = self.register_client(client_name)
+                    current_client = self.clients[client_name]
 
                 except ValueError as error:
                     print(f"Registration failed: {error}")
@@ -110,6 +118,7 @@ class Server:
                         raise ValueError(f"Client {client_name} not registered")
 
                     client = self.clients[client_name]
+                    current_client = client
 
                     if header.client_id != client["id"]:
                         raise ValueError(f"Client id in the header of the request does not match the client id of client {client_name}")
@@ -140,6 +149,7 @@ class Server:
                         raise ValueError(f"Non existing client {client_name} cannot reconnect")
 
                     client = self.clients[client_name]
+                    current_client = client
 
                     if header.client_id != client["id"]:
                         raise ValueError(f"Client id in the header of the request does not match the client id of client {client_name}")
@@ -159,6 +169,52 @@ class Server:
                     continue
 
                 print(f"Client {client_name} reconnected, new AES key: {aes_key.hex()}")
+
+            # File from client request handling
+            elif header.code == REQUEST_CODES["send_file"]:
+                try:
+                    send_file_request = SendFileRequest()
+                    content_size, original_size, packet_number, total_packets, file_name, packet_content = send_file_request.parse_payload(payload)
+
+                    if current_client is None:
+                        raise ValueError("A file cannot be send without a valid client")
+
+                    if header.client_id != current_client["id"]:
+                        raise ValueError(f"The client id in the request header does not match the client id of client {current_client['name']}")
+
+                    if current_client["aes_key"] is None:
+                        raise ValueError("A file cannot be sent without an AES key")
+
+                    # the first packet opens a new file, the rest are appended to the one already open
+                    if file_from_client is None:
+                        file_from_client = FileFromClient(current_client["name"], file_name, current_client["aes_key"], original_size, total_packets)
+
+                    file_from_client.write_packet(packet_number, packet_content)
+
+                    if file_from_client.is_finished_receiving_file():
+                        file_from_client.finish_receiving_file()
+                        print(f"Received file '{file_name}' from client '{current_client['name']}', file size: {original_size} bytes")
+
+                        # response 1603 handling
+                        client_id_field = current_client["id"]
+                        content_size_field = struct.pack("<I", content_size)
+                        file_name_field = pack_name_field(file_name)
+                        crc_field = struct.pack("<I", 0)  # TODO: CRC is still not done yet
+
+                        payload_to_send = client_id_field + content_size_field + file_name_field + crc_field
+                        response_protocol.send_response(RESPONSE_CODES["file_received"], payload_to_send)
+
+
+                        file_from_client = None # reset for next client / next new receive file request
+
+                except ValueError as error:
+                    if file_from_client is not None:
+                        file_from_client.abort_receiving_file() # close the file and delete
+                        file_from_client = None
+
+                    print(f"Receiving a file failed: {error}")
+                    response_protocol.send_response(RESPONSE_CODES["general_error"])
+                    continue
 
 
 

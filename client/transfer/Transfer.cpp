@@ -22,7 +22,7 @@ Transfer::Transfer(const std::string& path_to_file) {
         throw std::invalid_argument("Sever ip cannot be empty");
     }
 
-    file_path = boost_tree.get<std::string>("server.file_path");
+    file_path = boost_tree.get<std::string>("server.file");
     if (file_path.empty()) {
         throw std::invalid_argument("File path cannot be empty");
     }

@@ -49,6 +49,8 @@ add_executable(client
         crypto/AESChunkEncryptor.h
         requests/SendFileRequest.cpp
         requests/SendFileRequest.h
+        responses/FileReceivedResponse.cpp
+        responses/FileReceivedResponse.h
 )
 set(CRYPTOPP_ROOT "C:/cryptopp")
 

@@ -19,8 +19,9 @@ namespace bytes {
 
     std::vector<uint8_t> pack_numeric_field(uint32_t numeric_value, const size_t field_size);
 
-
     void append_field(std::vector<uint8_t>& payload, const std::vector<uint8_t>& field);
+
+    std::string unpack_string_field(const std::vector<uint8_t>& data, const size_t from_index, const size_t field_size);
 }
 
 #endif //CLIENT_BYTES_H

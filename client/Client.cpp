@@ -21,6 +21,7 @@
 #include "protocol/ResponseCodes.h"
 #include "requests/ReconnectRequest.h"
 #include "requests/SendFileRequest.h"
+#include "responses/FileReceivedResponse.h"
 
 Client::Client(const std::string& transfer_file_path) : transfer(transfer_file_path), socket(io_context) {
     const PrivKeyFile priv_key_file(PrivKeyFile::PRIVATE_KEY_PATH);
@@ -211,5 +212,16 @@ void Client::send_file() {
         const SendFileRequest file_request(content_size, original_size, static_cast<uint16_t>(packet_number), static_cast<uint16_t>(total_packets), file_name, encrypted_chunk);
         send_request(file_request);
     }
+
+    // server answers after the last packet
+    const ResponseHeader response_header = receive_response_header();
+
+    if (response_header.get_code() != RESPONSE_CODES::FILE_RECEIVED) {
+        throw std::runtime_error("No received file response was sent by the server");
+    }
+
+    const FileReceivedResponse file_received_response(receive_payload(response_header.get_payload_size()));
+
+    std::cout << "Server received '" << file_received_response.get_file_name() << "', CRC: " << file_received_response.get_crc() << std::endl;
 }
 
