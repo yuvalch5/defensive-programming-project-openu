@@ -53,6 +53,10 @@ add_executable(client
         responses/FileReceivedResponse.h
         checksum/cksum.cpp
         checksum/cksum.h
+        requests/CrcRequest.cpp
+        requests/CrcRequest.h
+        responses/ReceivedMessageResponse.cpp
+        responses/ReceivedMessageResponse.h
 )
 set(CRYPTOPP_ROOT "C:/cryptopp")
 

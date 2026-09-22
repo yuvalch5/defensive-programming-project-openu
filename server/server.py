@@ -3,11 +3,12 @@ from pathlib import Path
 from crypto.create_aes_key import create_aes_key
 from crypto.rsa_encryption import RSAEncryption
 from file_handling.file_from_client import FileFromClient
+from request_handling.crc_request import CrcRequest
 from request_handling.public_key_request import PublicKeyRequest
 from request_handling.reconnect_request import ReconnectRequest
 from request_handling.registration_request import RegistrationRequest
 from request_handling.request_protocol import RequestProtocol
-from request_handling.requests_map import REQUEST_CODES
+from request_handling.requests_map import REQUEST_CODES, CRC_REQUEST_NAMES
 from request_handling.send_file_request import SendFileRequest
 from response_handling.pack_fields import pack_name_field
 from response_handling.response_protocol import ResponseProtocol
@@ -177,7 +178,7 @@ class Server:
                     content_size, original_size, packet_number, total_packets, file_name, packet_content = send_file_request.parse_payload(payload)
 
                     if current_client is None:
-                        raise ValueError("A file cannot be send without a valid client")
+                        raise ValueError("A file cannot be sent without a valid client")
 
                     if header.client_id != current_client["id"]:
                         raise ValueError(f"The client id in the request header does not match the client id of client {current_client['name']}")
@@ -215,6 +216,27 @@ class Server:
                     print(f"Receiving a file failed: {error}")
                     response_protocol.send_response(RESPONSE_CODES["general_error"])
                     continue
+
+            # CRC result request handling
+            elif header.code in CRC_REQUEST_NAMES:
+                try:
+                    crc_request = CrcRequest(CRC_REQUEST_NAMES[header.code])
+                    file_name = crc_request.parse_payload(payload)
+
+                    if current_client is None:
+                        raise ValueError("A CRC result cannot be sent without a valid client")
+
+                    if header.client_id != current_client["id"]:
+                        raise ValueError(f"The client id in the request header does not match the client id of client {current_client['name']}")
+
+                    response_protocol.send_response(RESPONSE_CODES["message_received"], current_client["id"])
+
+                except ValueError as error:
+                    print(f"Handling a CRC result failed: {error}")
+                    response_protocol.send_response(RESPONSE_CODES["general_error"])
+                    continue
+
+                print(f"Client '{current_client['name']}' sent CRC result '{crc_request.request_name}' for file '{file_name}'")
 
 
 

@@ -1,7 +1,7 @@
 import struct
 
 from .request import Request
-from .client_name import parse_client_name
+from .str_field import parse_str_field
 
 STRUCT_FIXED_FIELDS_PARSING_SETTINGS = "<IIHH255s" # parsing format for struct: I - 4 bytes, H - 2 bytes, 255s - 255 raw bytes
 CONTENT_SIZE_BYTES = 4 # I
@@ -19,7 +19,7 @@ class SendFileRequest(Request):
     def parse_fields(self, payload):
         content_size, original_size, packet_number, total_packets, file_name_bytes = struct.unpack(STRUCT_FIXED_FIELDS_PARSING_SETTINGS, payload[:FIXED_FIELDS_BYTES]) # unpack the fixed fields from the request
 
-        file_name = parse_client_name(file_name_bytes)
+        file_name = parse_str_field(file_name_bytes, "File name")
         packet_content = payload[FIXED_FIELDS_BYTES:]  # everything after the fixed fields - the current packet's content
 
         return content_size, original_size, packet_number, total_packets, file_name, packet_content

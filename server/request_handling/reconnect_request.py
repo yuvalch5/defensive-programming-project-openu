@@ -1,5 +1,5 @@
 from .request import Request
-from .client_name import parse_client_name
+from .str_field import parse_str_field
 
 
 class ReconnectRequest(Request):
@@ -7,4 +7,4 @@ class ReconnectRequest(Request):
         super().__init__("reconnect")
 
     def parse_fields(self, payload):
-        return parse_client_name(payload)
+        return parse_str_field(payload, "Client name")

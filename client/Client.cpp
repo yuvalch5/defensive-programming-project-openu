@@ -20,9 +20,11 @@
 #include "responses/AesKeyResponse.h"
 #include "responses/RegistrationResponse.h"
 #include "protocol/ResponseCodes.h"
+#include "requests/CrcRequest.h"
 #include "requests/ReconnectRequest.h"
 #include "requests/SendFileRequest.h"
 #include "responses/FileReceivedResponse.h"
+#include "responses/ReceivedMessageResponse.h"
 
 Client::Client(const std::string& transfer_file_path) : transfer(transfer_file_path), socket(io_context) {
     const PrivKeyFile priv_key_file(PrivKeyFile::PRIVATE_KEY_PATH);
@@ -207,6 +209,8 @@ void Client::send_file() {
 
     const uint32_t client_crc = static_cast<uint32_t>(memcrc(file_content.data(), file_content.size()));
 
+    std::cout << "Client calculated CRC: " << client_crc << std::endl;
+
     // use the AESChunkEncryptor to send the file in chunks
     AESChunkEncryptor encryptor(aes_key);
     uint32_t bytes_sent = 0;
@@ -241,6 +245,24 @@ void Client::send_file() {
     const FileReceivedResponse file_received_response(receive_payload(response_header.get_payload_size()));
 
     std::cout << "Server received '" << file_received_response.get_file_name() << "', CRC: " << file_received_response.get_crc() << std::endl;
-    std::cout << "Client calculated CRC: " << client_crc << std::endl;
+
+    // the client compares its own CRC to the one the server calculated, and reports the result to the server
+    if (client_crc != file_received_response.get_crc()) {
+        throw std::runtime_error(std::format("The CRC calculated by the server does not match the CRC of the file '{}'", file_name));
+    }
+
+    const CrcRequest crc_request(file_name, CRC_VALID_CODE);
+    send_request(crc_request);
+
+    const ResponseHeader crc_response_header = receive_response_header();
+
+    if (crc_response_header.get_code() != RESPONSE_CODES::MESSAGE_RECEIVED) {
+        throw std::runtime_error("No message received response was sent by the server");
+    }
+
+    const ReceivedMessageResponse received_message_response(receive_payload(crc_response_header.get_payload_size()));
+
+    std::cout << "The file '" << file_name << "' was verified by the server" << std::endl;
+
 }
 
