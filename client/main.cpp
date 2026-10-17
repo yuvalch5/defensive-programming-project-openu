@@ -14,7 +14,10 @@ int main() {
             client.exchange_keys();
         }
 
-        client.send_file();
+        // the client sends all of the files listed in the transfer.json file one after the other
+        for (const std::string& file_path : client.get_file_paths()) {
+            client.send_file(file_path);
+        }
     }
     catch (const std::exception& error) {
         std::cerr << "Exception: " << error.what() << std::endl;

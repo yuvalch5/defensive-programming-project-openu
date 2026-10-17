@@ -35,7 +35,8 @@ public:
     void register_client();
     void exchange_keys();
     void reconnect();
-    void send_file();
+    void send_file(const std::string& file_path);
+    std::vector<std::string> get_file_paths() const;
 };
 
 #endif //CLIENT_CLIENT_H

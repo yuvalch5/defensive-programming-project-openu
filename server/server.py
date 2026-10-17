@@ -16,7 +16,6 @@ import socket
 import uuid
 import struct
 import threading
-import time
 
 from response_handling.responses_map import RESPONSE_CODES
 

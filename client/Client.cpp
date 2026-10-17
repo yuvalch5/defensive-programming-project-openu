@@ -38,6 +38,10 @@ Client::Client(const std::string& transfer_file_path) : transfer(transfer_file_p
     connect(); // client always attempts to connect to the server
 }
 
+std::vector<std::string> Client::get_file_paths() const {
+    return transfer.get_file_paths();
+}
+
 void Client::connect() {
     const std::string address = transfer.get_server_ip();
     const std::string port = std::to_string(transfer.get_server_port());
@@ -166,9 +170,7 @@ void Client::reconnect() {
 }
 
 // SEND FILE REQUEST HANDLER - encrypts the file and sends it to the server in packets
-void Client::send_file() {
-    const std::string file_path = transfer.get_file_path();
-
+void Client::send_file(const std::string& file_path) {
     // Opening the file in binary mode because the type of content inside of it is unknown
     std::ifstream file(file_path, std::ios::binary);
 
