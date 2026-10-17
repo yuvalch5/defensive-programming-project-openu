@@ -86,7 +86,6 @@ class Server:
                 request_protocol.validate_header(header)
                 payload = request_protocol.receive_data(header.payload_size)
 
-
             except ValueError as error:
                 print(f"Invalid request: {error}")
                 response_protocol.send_response(RESPONSE_CODES["registration_fail"])
@@ -229,7 +228,9 @@ class Server:
                     if header.client_id != current_client["id"]:
                         raise ValueError(f"The client id in the request header does not match the client id of client {current_client['name']}")
 
-                    response_protocol.send_response(RESPONSE_CODES["message_received"], current_client["id"])
+                    # response 1604 is sent only for requests 900 and 902
+                    if CRC_REQUEST_NAMES[header.code] != "crc_invalid_and_resend":
+                        response_protocol.send_response(RESPONSE_CODES["message_received"], current_client["id"])
 
                 except ValueError as error:
                     print(f"Handling a CRC result failed: {error}")

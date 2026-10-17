@@ -211,58 +211,76 @@ void Client::send_file() {
 
     std::cout << "Client calculated CRC: " << client_crc << std::endl;
 
-    // use the AESChunkEncryptor to send the file in chunks
-    AESChunkEncryptor encryptor(aes_key);
-    uint32_t bytes_sent = 0;
+    for (uint32_t attempt = 1; attempt <= MAX_SEND_ATTEMPTS ; attempt++) {
+         // use the AESChunkEncryptor to send the file in chunks
+        AESChunkEncryptor encryptor(aes_key);
+        uint32_t bytes_sent = 0;
 
-    for (uint32_t packet_number = 1; packet_number <= total_packets; packet_number++) {
-        const uint32_t bytes_left = original_size - bytes_sent;
-        const uint32_t bytes_to_read = std::min(CHUNK_BYTES_SIZE, bytes_left); // if there is less then 4096 bytes left to read, this amount will be read instead of 4096 bytes
+        for (uint32_t packet_number = 1; packet_number <= total_packets; packet_number++) {
+            const uint32_t bytes_left = original_size - bytes_sent;
+            const uint32_t bytes_to_read = std::min(CHUNK_BYTES_SIZE, bytes_left); // if there is less then 4096 bytes left to read, this amount will be read instead of 4096 bytes
 
-        std::string chunk; // the chunk that will be encrypted and sent in the current packet
-        chunk.assign(file_content, bytes_sent, bytes_to_read); // take the next 4096 (or the leftover) bytes out of the buffer
-        bytes_sent += bytes_to_read; // advance to the next bytes in the file
+            std::string chunk; // the chunk that will be encrypted and sent in the current packet
+            chunk.assign(file_content, bytes_sent, bytes_to_read); // take the next 4096 (or the leftover) bytes out of the buffer
+            bytes_sent += bytes_to_read; // advance to the next bytes in the file
 
-        std::vector<uint8_t> encrypted_chunk = encryptor.encrypt_chunk(std::vector<uint8_t>(chunk.begin(), chunk.end())); // encrypt the current chunk with AES
+            std::vector<uint8_t> encrypted_chunk = encryptor.encrypt_chunk(std::vector<uint8_t>(chunk.begin(), chunk.end())); // encrypt the current chunk with AES
 
-        // the last packet closes the stream and adds padding (via encryptor.finish() )
-        if (packet_number == total_packets) {
-            bytes::append_field(encrypted_chunk, encryptor.finish());
+            // the last packet closes the stream and adds padding (via encryptor.finish() )
+            if (packet_number == total_packets) {
+                bytes::append_field(encrypted_chunk, encryptor.finish());
+            }
+
+            // send the chunk
+            const SendFileRequest file_request(content_size, original_size, static_cast<uint16_t>(packet_number), static_cast<uint16_t>(total_packets), file_name, encrypted_chunk);
+            send_request(file_request);
         }
 
-        // send the chunk
-        const SendFileRequest file_request(content_size, original_size, static_cast<uint16_t>(packet_number), static_cast<uint16_t>(total_packets), file_name, encrypted_chunk);
-        send_request(file_request);
+        // server answers after the last packet
+        const ResponseHeader response_header = receive_response_header();
+
+        if (response_header.get_code() != RESPONSE_CODES::FILE_RECEIVED) {
+            throw std::runtime_error("No received file response was sent by the server");
+        }
+
+        uint16_t crc_result_code = CRC_VALID_CODE; // Default for when the result is valid
+
+        const FileReceivedResponse file_received_response(receive_payload(response_header.get_payload_size()));
+
+        const bool does_crc_match = (client_crc == file_received_response.get_crc());
+
+        // crc failed - check if can resend again or give up if it is the fourth attempt
+        if (!does_crc_match) {
+            crc_result_code = (attempt == MAX_SEND_ATTEMPTS) ? CRC_INVALID_GIVE_UP_CODE : CRC_INVALID_AND_RESEND_CODE;
+        }
+
+        std::cout << "Server received '" << file_received_response.get_file_name() << "', CRC: " << file_received_response.get_crc() << std::endl;
+
+        const CrcRequest crc_request(file_name, crc_result_code);
+        send_request(crc_request);
+
+        // the server answers with 1604 only in response to requests 900 and 902
+        if (crc_result_code != CRC_INVALID_AND_RESEND_CODE) {
+            const ResponseHeader crc_response_header = receive_response_header();
+
+            if (crc_response_header.get_code() != RESPONSE_CODES::MESSAGE_RECEIVED) {
+                throw std::runtime_error("No message received response was sent by the server");
+            }
+
+            const ReceivedMessageResponse received_message_response(receive_payload(crc_response_header.get_payload_size()));
+
+            if (received_message_response.get_client_id() != client_id) {
+                throw std::runtime_error("client_id received from the received message response does not match the current client_id");
+            }
+        }
+
+        if (does_crc_match) {
+            std::cout << "The file '" << file_name << "' was verified by the server" << std::endl;
+            return;
+        }
+
+        std::cout << "Attempt " << attempt << " out of " << MAX_SEND_ATTEMPTS << " failed for the file '" << file_name << "'" << std::endl;
     }
-
-    // server answers after the last packet
-    const ResponseHeader response_header = receive_response_header();
-
-    if (response_header.get_code() != RESPONSE_CODES::FILE_RECEIVED) {
-        throw std::runtime_error("No received file response was sent by the server");
-    }
-
-    const FileReceivedResponse file_received_response(receive_payload(response_header.get_payload_size()));
-
-    std::cout << "Server received '" << file_received_response.get_file_name() << "', CRC: " << file_received_response.get_crc() << std::endl;
-
-    // the client compares its own CRC to the one the server calculated, and reports the result to the server
-    if (client_crc != file_received_response.get_crc()) {
-        throw std::runtime_error(std::format("The CRC calculated by the server does not match the CRC of the file '{}'", file_name));
-    }
-
-    const CrcRequest crc_request(file_name, CRC_VALID_CODE);
-    send_request(crc_request);
-
-    const ResponseHeader crc_response_header = receive_response_header();
-
-    if (crc_response_header.get_code() != RESPONSE_CODES::MESSAGE_RECEIVED) {
-        throw std::runtime_error("No message received response was sent by the server");
-    }
-
-    const ReceivedMessageResponse received_message_response(receive_payload(crc_response_header.get_payload_size()));
-
-    std::cout << "The file '" << file_name << "' was verified by the server" << std::endl;
-
+    throw std::runtime_error(std::format("The file '{}' failed to be sent after {} attempts", file_name, MAX_SEND_ATTEMPTS));
 }
 

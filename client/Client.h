@@ -17,6 +17,7 @@ private:
     static constexpr uint32_t MAX_PAYLOAD_BYTES = 1024; // protect the client from reading/handling/receiving an extremely large payload size (trying to prevent a DDoS attack for example)
     static constexpr uint32_t MAX_TOTAL_PACKETS_AMOUNT = 65535; // total packets are represented by 2 bytes, the largest number that can be represented by it is 65535
     static constexpr uint32_t MAX_FILE_BYTES = MAX_TOTAL_PACKETS_AMOUNT * CHUNK_BYTES_SIZE; // the max file size that can be sent is equal to the largest possible total packets value multiplied by the size of the chunks sent in each packet
+    static constexpr uint32_t MAX_SEND_ATTEMPTS = 4; // attempting to send the file up to 4 times. The 4th failure end with request 902
     Transfer transfer;
     boost::asio::io_context io_context;
     boost::asio::ip::tcp::socket socket;
