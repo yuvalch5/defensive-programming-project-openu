@@ -25,6 +25,7 @@ MAX_PORT_VALUE = 65535
 MIN_PORT_VALUE = 1
 HOST = "127.0.0.1"
 MAX_DATA_SIZE = 1024
+CLIENT_TIMEOUT_SECONDS = 300
 
 class Server:
     def __init__(self):
@@ -261,6 +262,7 @@ class Server:
     # A single connected client which is always running inside of a thread to allow multiple clients to connect to the server in the same time
     def handle_client_connection(self, conn, addr):
         with conn:
+            conn.settimeout(CLIENT_TIMEOUT_SECONDS) # a client is automatically disconnected from the server after 5 minutes of no activity on the socket
             print("Connected by", addr) # who connected to the server
 
             try:
