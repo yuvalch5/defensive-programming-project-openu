@@ -2,7 +2,7 @@
   "server": {
     "ip": "127.0.0.1",
     "port": 5555,
-    "client": "Yuval Chait",
-    "file": "test.txt"
-  }
+    "client": "Yuval Chait"
+  },
+  "files": [ "test.txt", "test2.txt" ]
 }
