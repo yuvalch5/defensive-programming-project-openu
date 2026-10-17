@@ -15,6 +15,8 @@ from response_handling.response_protocol import ResponseProtocol
 import socket
 import uuid
 import struct
+import threading
+import time
 
 from response_handling.responses_map import RESPONSE_CODES
 
@@ -32,6 +34,7 @@ class Server:
         except FileNotFoundError:
             print(f"Warning: port.info was not found, " f"using port {DEFAULT_PORT}")
             self.port = DEFAULT_PORT
+        self.clients_lock = threading.Lock()
         self.clients = {}
 
     def read_port(self):
@@ -62,16 +65,17 @@ class Server:
             return port
 
     def register_client(self, client_name):
-        if client_name in self.clients:
-            raise ValueError(f"Client {client_name} already registered")
-        client_uuid = uuid.uuid4().bytes
-        self.clients[client_name] = {
-            "id": client_uuid,
-            "name": client_name,
-            "public_key": None,
-            "aes_key": None,
-        }
-        return client_uuid
+        with self.clients_lock:
+            if client_name in self.clients:
+                raise ValueError(f"Client {client_name} already registered")
+            client_uuid = uuid.uuid4().bytes
+            self.clients[client_name] = {
+                "id": client_uuid,
+                "name": client_name,
+                "public_key": None,
+                "aes_key": None,
+            }
+            return client_uuid
 
     def handle_connection(self, conn):
         request_protocol = RequestProtocol(conn)
@@ -250,11 +254,17 @@ class Server:
             while True:
                 conn, addr = s.accept() # get address of connecting client and a socket for the connection
 
-                with conn:
-                    print("Connected by", addr) # who connected to the server
+                # set a client connection as a daemon to prevent idle clients from holding the server open
+                client_thread = threading.Thread(target=self.handle_client_connection, args=(conn, addr), daemon=True)
+                client_thread.start()
 
-                    try:
-                        self.handle_connection(conn)
-                    except OSError as error:
-                        print(f"Connection with {addr} failed: {error}")
 
+    # A single connected client which is always running inside of a thread to allow multiple clients to connect to the server in the same time
+    def handle_client_connection(self, conn, addr):
+        with conn:
+            print("Connected by", addr) # who connected to the server
+
+            try:
+                self.handle_connection(conn)
+            except OSError as error:
+                print(f"Connection with {addr} failed: {error}")
