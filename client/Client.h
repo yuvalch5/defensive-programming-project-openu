@@ -26,10 +26,11 @@ private:
     std::unique_ptr<RSAPrivateWrapper> rsa_private; // use a pointer so the client can allocate a new key if they are not registered yet, or reuse an existing key in priv.key if they are already registered
     std::string aes_key;
     void connect();
-
     void send_request(const Request& request);
     ResponseHeader receive_response_header();
     std::vector<uint8_t> receive_payload(uint32_t payload_size);
+    void send_file_packets(const std::string& file_content, uint32_t original_size, uint32_t content_size, uint32_t total_packets, const std::string& file_name);
+    bool report_crc_result(const std::string& file_name, uint32_t client_crc, uint32_t server_crc, uint32_t attempt);
 
 public:
     Client(const std::string& transfer_path);
