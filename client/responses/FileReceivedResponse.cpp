@@ -26,11 +26,12 @@ FileReceivedResponse::FileReceivedResponse(const std::vector<uint8_t>& payload) 
         throw std::invalid_argument(std::format("Invalid payload size, expected {}, received {}", PAYLOAD_BYTES, payload.size()));
     }
 
-    size_t current_byte = 0;
+    size_t current_byte = 0; // marks where the next field starts in the payload
 
     std::copy(payload.begin(), payload.begin() + CLIENT_ID_BYTES, client_id.begin());
-    current_byte += CLIENT_ID_BYTES;
+    current_byte += CLIENT_ID_BYTES; // move to next field
 
+    // the last index is included in the range, so the field's last byte is at current_byte + size - 1
     content_size = bytes::convert_bytes_to_number(payload, current_byte, current_byte + CONTENT_SIZE_BYTES - 1);
     current_byte += CONTENT_SIZE_BYTES;
 
