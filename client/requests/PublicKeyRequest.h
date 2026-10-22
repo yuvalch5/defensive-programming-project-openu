@@ -7,6 +7,7 @@
 #include <vector>
 #include "Request.h"
 
+// request 826 - the client sends its name and its public key to the server
 class PublicKeyRequest : public Request {
 public:
     static constexpr size_t PUBLIC_KEY_BYTES = 160;

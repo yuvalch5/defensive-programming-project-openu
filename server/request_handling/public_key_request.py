@@ -4,6 +4,7 @@ from .str_field import NAME_SIZE
 
 PUBLIC_KEY_SIZE = 160
 
+# request 826 - the client sends its name and its public key
 class PublicKeyRequest(Request):
     def __init__(self):
         super().__init__("get_public_key_from_client")

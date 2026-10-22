@@ -12,6 +12,7 @@ FILE_NAME_BYTES = 255 # 255s
 
 FIXED_FIELDS_BYTES = CONTENT_SIZE_BYTES + ORIGINAL_SIZE_BYTES + PACKET_NUMBER_BYTES + TOTAL_PACKETS_BYTES + FILE_NAME_BYTES
 
+# request 828 - a single packet of a file sent by the client
 class SendFileRequest(Request):
     def __init__(self):
         super().__init__("send_file", FIXED_FIELDS_BYTES)

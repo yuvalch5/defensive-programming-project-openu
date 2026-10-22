@@ -4,7 +4,7 @@
 constexpr uint8_t CLIENT_VERSION = 3;
 constexpr int PAYLOAD_SIZE_BYTES = 4;
 
-RequestHeader::RequestHeader(std::array<uint8_t, 16> client_id, uint16_t code, uint32_t payload_size): client_id(client_id), version(CLIENT_VERSION), code(code), payload_size(payload_size) {}
+RequestHeader::RequestHeader(std::array<uint8_t, CLIENT_ID_BYTES> client_id, uint16_t code, uint32_t payload_size): client_id(client_id), version(CLIENT_VERSION), code(code), payload_size(payload_size) {}
 
 // builds the request header of each request made by the client according to the protocol in maman06
 std::vector<uint8_t> RequestHeader::pack_header() const {

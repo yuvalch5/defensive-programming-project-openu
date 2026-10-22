@@ -6,7 +6,7 @@
 #include "Request.h"
 
 
-// represents a registration request sent by the client
+// request 825 - represents a registration request sent by the client
 class RegistrationRequest : public Request{
 private:
     std::string name;

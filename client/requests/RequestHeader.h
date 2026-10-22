@@ -4,10 +4,12 @@
 #include <array>
 #include <vector>
 
+#include "../protocol/Bytes.h"
+
 // represent the request header of each request sent by the client
 class RequestHeader {
     // client_id is a label, it should keep it's original order when sending it to the server so it is saved as an array
-    std::array<uint8_t, 16> client_id;
+    std::array<uint8_t, CLIENT_ID_BYTES> client_id;
     uint8_t  version;
     uint16_t code;
     uint32_t payload_size;
@@ -15,7 +17,7 @@ class RequestHeader {
 
 
 public:
-    RequestHeader(std::array<uint8_t, 16> client_id, uint16_t code, uint32_t payload_size);
+    RequestHeader(std::array<uint8_t, CLIENT_ID_BYTES> client_id, uint16_t code, uint32_t payload_size);
 
     std::vector<uint8_t> pack_header() const;
 

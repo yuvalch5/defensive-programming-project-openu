@@ -5,7 +5,8 @@
 #include <vector>
 #include "Request.h"
 
-// This class (ReconnectRequest) and the class RegistrationRequest are almost identical and have overlapping methods
+// request 827 - a client that is already registered reconnects and asks for a new AES key
+// this class (ReconnectRequest) and the class RegistrationRequest are almost identical and have overlapping methods
 // but because they are very small, and still have different meanings and usages, i decided to not make them inherit from a parent class
 
 class ReconnectRequest : public Request{

@@ -5,6 +5,7 @@ from .pack_fields import pack_name_field
 STRUCT_PACKING_SETTINGS = "<I"
 
 
+# response 1603 - the file was received and this is the CRC the server calculated for it
 class FileReceivedResponse(Response):
     def __init__(self, client_id, content_size, file_name, crc):
         super().__init__("file_received")
