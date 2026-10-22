@@ -11,6 +11,7 @@
 
 class Request;
 
+// a class dedicated to represent a client in the app
 class Client {
 private:
     static constexpr uint32_t CHUNK_BYTES_SIZE = 4096; // every files is sent in blocks of 4096 bytes. AES block is 16 bytes, so chunk contains 256 blocks of data encrypted by AES

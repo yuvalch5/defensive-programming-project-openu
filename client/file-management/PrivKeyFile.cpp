@@ -5,10 +5,12 @@
 
 PrivKeyFile::PrivKeyFile(const std::string& file_path) : ClientFile(file_path) {}
 
+// saves the private key to the file
 void PrivKeyFile::save_private_key_file(const std::string& private_key) const {
     write_file({private_key});
 }
 
+// reads the private key from the file and checks that it contains exactly one line
 std::string PrivKeyFile::load_private_key_file() const {
     const std::vector<std::string> file_lines = read_file();
 

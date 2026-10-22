@@ -3,6 +3,8 @@
 #include <string>
 #include <vector>
 
+// a class which represents a file which has functionality for the client
+// two classes inherit from it: MeInfo - which is dedicated for the me.info file, and PrivKeyFile - which is dedicated for the priv.key file
 class ClientFile {
 protected:
     std::string file_path;
@@ -13,7 +15,7 @@ protected:
 
 public:
     ClientFile(const std::string& file_path);
-    virtual ~ClientFile() = default;
+    virtual ~ClientFile() = default; // a virtual destructor so deleting a MeInfo or a PrivKeyFile through a ClientFile pointer destroys the real object and not only the base part of it
 
     bool does_file_exist() const;
 };

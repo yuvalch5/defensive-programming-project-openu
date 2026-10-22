@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+// a class dedicated for parsing the data in transfer.json
 class Transfer {
 private:
     std::string server_ip;

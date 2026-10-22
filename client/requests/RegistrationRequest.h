@@ -6,6 +6,7 @@
 #include "Request.h"
 
 
+// represents a registration request sent by the client
 class RegistrationRequest : public Request{
 private:
     std::string name;

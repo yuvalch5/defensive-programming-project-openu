@@ -2,6 +2,7 @@
 #include "Client.h"
 #include "file-management/MeInfo.h"
 
+// The main program of the client
 int main() {
     try {
         Client client("transfer.json");
@@ -10,8 +11,8 @@ int main() {
             client.reconnect();
         }
         else {
-            client.register_client();
-            client.exchange_keys();
+            client.register_client(); // register the client to the server
+            client.exchange_keys(); // exchange the encryption keys between the client and the server
         }
 
         // the client sends all of the files listed in the transfer.json file one after the other

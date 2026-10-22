@@ -101,9 +101,9 @@ void Client::register_client() {
     client_id = registration_response.get_client_id();
 }
 
-// PRIVATE AND PUBLIC KEY EXCHANGE HANDLER - sends the client public key and receives an encrypted aes key in return
+// PRIVATE AND PUBLIC KEY EXCHANGE HANDLER - sends the client encrypted aes key and receives an encrypted aes key in return
 void Client::exchange_keys() {
-    // get the public key
+    // get the encrypted aes key
     std::string public_key_string = rsa_private->getPublicKey();
 
     // check that the string is the same size as the expected public key bytes
@@ -144,10 +144,14 @@ void Client::exchange_keys() {
     priv_key_file.save_private_key_file(encoded_private_key);
 }
 
+// Handles the reconnection of a client to the server if the client is already registered to the server
+// This is determined by its me.info file - if it has a me.info files and the server recognizes the client, it only needs to be reconnected
 void Client::reconnect() {
+    // load and read the info from the me.info file
     MeInfo me_info(MeInfo::ME_INFO_PATH);
     me_info.load_me_info();
 
+    // send a reconnect request to the server with the client's id
     client_id = me_info.get_client_id();
     const ReconnectRequest reconnect_request(me_info.get_client_name());
 
@@ -157,13 +161,15 @@ void Client::reconnect() {
         throw std::runtime_error("Reconnection request was refused by the server");
     }
 
-    // responses 1602, 1605 have the same payload structure
+    // get the response from the server with the public key
     const AesKeyResponse aes_key_response(receive_payload(response_header.get_payload_size()));
 
+    // extract the public key from the response and decrypt it
     const std::vector<uint8_t> encrypted = aes_key_response.get_encrypted_aes_key();
     aes_key = rsa_private->decrypt(std::string(encrypted.begin(), encrypted.end()));
 }
 
+// Send the file in multiple packets (instead of sending the full file all at once)
 void Client::send_file_packets(const std::string& file_content, const uint32_t original_size, const uint32_t content_size, const uint32_t total_packets, const std::string& file_name) {
     // use the AESChunkEncryptor to send the file in chunks
     AESChunkEncryptor encryptor(aes_key);
@@ -190,6 +196,7 @@ void Client::send_file_packets(const std::string& file_content, const uint32_t o
     }
 }
 
+// checking if the crc of the client and the server match, reporting the result to the server, and returning a boolean value based on the result of the comparison (true is the same, else false)
 bool Client::report_crc_result(const std::string& file_name, const uint32_t client_crc, const uint32_t server_crc, const uint32_t attempt) {
     uint16_t crc_result_code = CRC_VALID_CODE; // Default for when the result is valid
 
@@ -227,26 +234,30 @@ bool Client::report_crc_result(const std::string& file_name, const uint32_t clie
 
 // SEND FILE REQUEST HANDLER - encrypts the file and sends it to the server in packets
 void Client::send_file(const std::string& file_path) {
-    // Opening the file in binary mode because the type of content inside of it is unknown
+    // Opening the file in binary mode (both because the type of content inside of it is unknown and the data sent through the network is in bytes anyway)
     std::ifstream file(file_path, std::ios::binary);
 
     if (!file.is_open()) {
         throw std::runtime_error(std::format("Could not open the file '{}', so it could not be sent", file_path));
     }
 
+    // using uintmax_t allow to check the file size before converting it to uint32_t
+    // this way even if the size of the file is invalid, the program can catch it and throw an exception
     const uintmax_t file_size = std::filesystem::file_size(file_path);
 
+    // program defense - check that the size of the file cannot be larger then the upper bound i have set
     if (file_size > MAX_FILE_BYTES) {
         throw std::runtime_error(std::format("File '{}' is too large, expected max of {} bytes, got {} bytes", file_path, MAX_FILE_BYTES, file_size));
     }
 
-    const uint32_t original_size = static_cast<uint32_t>(file_size);
+    // if the file size is valid:
+    const uint32_t original_size = static_cast<uint32_t>(file_size); // cast to uint32_t
 
-    const uint32_t content_size = AESChunkEncryptor::calculate_encrypted_size(original_size);
+    const uint32_t content_size = AESChunkEncryptor::calculate_encrypted_size(original_size); // calculate the size of the sent content after the encryption, including padding
 
-    const uint32_t full_packets = original_size / CHUNK_BYTES_SIZE;
+    const uint32_t full_packets = original_size / CHUNK_BYTES_SIZE; // calculate the amount of full packets before adding padding
 
-    // a partial chunk at the end still needs to fill a packet of its own
+    // a partial chunk at the end still needs to fill a packet of its own with padding
     const uint32_t has_leftover = (original_size % CHUNK_BYTES_SIZE != 0) ? 1 : 0;
 
 
@@ -265,10 +276,12 @@ void Client::send_file(const std::string& file_path) {
         throw std::runtime_error(std::format("Could not read the full content of file '{}'", file_path));
     }
 
+    // gets the client's crc
     const uint32_t client_crc = static_cast<uint32_t>(memcrc(file_content.data(), file_content.size()));
 
     std::cout << "Client calculated CRC: " << client_crc << std::endl;
 
+    // retry loop for sending the file (up to 4 times until giving up)
     for (uint32_t attempt = 1; attempt <= MAX_SEND_ATTEMPTS ; attempt++) {
         send_file_packets(file_content, original_size, content_size, total_packets, file_name);
 
@@ -284,10 +297,12 @@ void Client::send_file(const std::string& file_path) {
             throw std::runtime_error("No received file response was sent by the server");
         }
 
+        // server response for getting the file
         const FileReceivedResponse file_received_response(receive_payload(response_header.get_payload_size()));
 
         std::cout << "Server received '" << file_received_response.get_file_name() << "', CRC: " << file_received_response.get_crc() << std::endl;
 
+        // comparing the clien't and server's crc, which should be the same
         const bool does_crc_match = report_crc_result(file_name, client_crc, file_received_response.get_crc(), attempt);
 
         if (does_crc_match) {
@@ -300,8 +315,10 @@ void Client::send_file(const std::string& file_path) {
     throw std::runtime_error(std::format("The file '{}' failed to be sent after {} attempts", file_name, MAX_SEND_ATTEMPTS));
 }
 
-// sends a request and returns the response header. a general error from the server makes the client send the request again up to 3 times
+// sends a request and returns the response header the was received from the server
+// a general error from the server makes the client send the request again up to 3 times
 ResponseHeader Client::send_request_and_get_header(const Request& request) {
+    // retry loop (up to 3 times)
     for (uint32_t attempt = 1; attempt <= MAX_REQUEST_ATTEMPTS; attempt++) {
         send_request(request);
         const ResponseHeader response_header = receive_response_header();
@@ -312,10 +329,12 @@ ResponseHeader Client::send_request_and_get_header(const Request& request) {
 
         std::cout << "server responded with an error" << std::endl;
 
-        // response 1607 has an empty payload, but reading it keeps the connection in sync if that ever changes
-        receive_payload(response_header.get_payload_size());
+        // response 1607 must have an empty payload
+        if (response_header.get_payload_size() != 0) {
+            throw std::runtime_error("Response 1607 must have an empty payload");
+        }
     }
 
-    throw std::runtime_error(std::format("Fatal: the server responded with an error {} times for request code {}, giving up", MAX_REQUEST_ATTEMPTS, request.get_code()));
+    throw std::runtime_error(std::format("The server responded with an error {} times for request code {}, giving up", MAX_REQUEST_ATTEMPTS, request.get_code()));
 }
 

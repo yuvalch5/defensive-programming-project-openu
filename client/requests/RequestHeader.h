@@ -4,6 +4,7 @@
 #include <array>
 #include <vector>
 
+// represent the request header of each request sent by the client
 class RequestHeader {
     // client_id is a label, it should keep it's original order when sending it to the server so it is saved as an array
     std::array<uint8_t, 16> client_id;

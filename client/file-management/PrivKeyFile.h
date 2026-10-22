@@ -2,7 +2,7 @@
 #define CLIENT_PRIVKEY_H
 #include "ClientFile.h"
 
-
+// a class which is dedicated for creating and managing the priv.key file of a client
 class PrivKeyFile : public ClientFile {
 public:
     static constexpr const char* PRIVATE_KEY_PATH = "priv.key";

@@ -14,6 +14,7 @@ static const CryptoPP::byte* validate_aes_key_size(const std::string& aes_key) {
     return reinterpret_cast<const CryptoPP::byte*>(aes_key.data());
 }
 
+// constructor
 AESChunkEncryptor::AESChunkEncryptor(const std::string& aes_key)
     : aes_encryption(validate_aes_key_size(aes_key), AES_KEY_BYTES),
       cbc_encryption(aes_encryption, iv),
@@ -32,14 +33,15 @@ std::vector<uint8_t> AESChunkEncryptor::finish() {
     return take_encrypted();
 }
 
-// CBC always pads to a full block and adds at least one byte of padding, to signal the decryptor the end of the real encrypted data and prevent deleting it
+// calculates the size of an encrypted block of data, including padding
+// There is always padding to a full block and adds at least one byte of padding, to signal the decryptor the end of the real encrypted data and prevent deleting it
 uint32_t AESChunkEncryptor::calculate_encrypted_size(uint32_t original_size) {
     constexpr uint32_t block_size = CryptoPP::AES::BLOCKSIZE; // The block size is 16 bytes in CryptoPP
 
     // The amount of full blocks that were filled
     const uint32_t full_blocks = original_size / block_size;
 
-    // one extra block for the leftover bytes
+    // one extra block for the leftover bytes and padding, or just padding
     const uint32_t total_blocks = full_blocks + 1;
 
     return total_blocks * block_size;

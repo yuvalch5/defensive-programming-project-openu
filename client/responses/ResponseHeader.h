@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <vector>
 
+// a class dedicated to represent the header of each response which is sent by the server
 class ResponseHeader {
 public:
     static constexpr size_t RESPONSE_HEADER_BYTES = 7;

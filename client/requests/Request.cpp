@@ -15,8 +15,9 @@ uint16_t Request::get_code() const {
 }
 
 std::vector<uint8_t> Request::pack_payload() const {
-    std::vector<uint8_t> payload = pack_fields();
+    std::vector<uint8_t> payload = pack_fields(); // packs the fields according to the specific implementation of the current request type
 
+    // verifying the payload size is at the expected size
     if (payload.size() != payload_size) {
         throw std::logic_error(std::format("Request code {} packed {} bytes, expected {} bytes", code, payload.size(), payload_size));
     }

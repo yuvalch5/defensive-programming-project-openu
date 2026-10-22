@@ -5,11 +5,11 @@
 #include <stdexcept>
 #include <algorithm>
 
-// create new me.info file
+// preparing the object for createing a new me.info file
 MeInfo::MeInfo(const std::string& file_path, const std::string& client_name, const std::array<uint8_t, CLIENT_ID_BYTES>& client_id, const std::string& private_key)
     : ClientFile(file_path), client_name(client_name), client_id(client_id), private_key(private_key) {}
 
-// read existing me.info
+// preparing the object for reading an existing me.info
 MeInfo::MeInfo(const std::string& file_path) : ClientFile(file_path), client_id{} {}
 
 const std::array<uint8_t, CLIENT_ID_BYTES> &MeInfo::get_client_id() const {
@@ -35,6 +35,7 @@ void MeInfo::load_me_info() {
         throw std::runtime_error(std::format("'{}' must contain {} lines, got {}", file_path, ME_INFO_LINES, file_lines.size()));
     }
 
+    // convert the client id from hexadecimal text in the file back to bytes
     const std::vector<uint8_t> client_id_bytes = bytes::convert_hex_to_bytes(file_lines[CLIENT_ID_INDEX]);
 
     if (client_id_bytes.size() != CLIENT_ID_BYTES) {

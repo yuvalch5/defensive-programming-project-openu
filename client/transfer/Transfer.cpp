@@ -24,14 +24,14 @@ Transfer::Transfer(const std::string& path_to_file) {
 
     // read the entries in "files" list in the transfer.json file one by one
     for (const std::pair<const std::string, boost::property_tree::ptree>& file_node : boost_tree.get_child("files")) {
-        const std::string current_file_path = file_node.second.get_value<std::string>(); // extract the name of the file (file_node.first is the name field of the node, which is empty because entries in an array don't have a name)
+        const std::string current_file_path = file_node.second.get_value<std::string>(); // extract the file path (file_node.first is the name field of the node, which is empty because entries in an array don't have a name)
 
         // the current file path cannot be empty, it has to actually contain a file path
         if (current_file_path.empty()) {
             throw std::invalid_argument("File path cannot be empty");
         }
 
-        // add to the current file path
+        //add the current file path to the list
         file_paths.push_back(current_file_path);
     }
 

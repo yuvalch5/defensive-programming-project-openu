@@ -3,12 +3,15 @@
 #include <cstdint>
 #include <vector>
 
+// a parent class which represents a request and its fields, for when a client sends a request to the server
+// each specific request from maman06 inherits from this class for its specific requirements
 class Request {
 protected:
+    // code and payload_size fields are shared by all request types
     uint16_t code;
     uint32_t payload_size;
 
-    virtual std::vector<uint8_t> pack_fields() const = 0;
+    virtual std::vector<uint8_t> pack_fields() const = 0; // each request is slightly different and needs a different implementation for packing its fields
 
 public:
     Request(uint16_t code, uint32_t payload_size);

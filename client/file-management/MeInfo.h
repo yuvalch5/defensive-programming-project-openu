@@ -6,6 +6,7 @@
 
 #include "ClientFile.h"
 
+// a class which is dedicated for creating and managing the me.info file of a client
 class MeInfo : public ClientFile {
 private:
     std::string client_name;

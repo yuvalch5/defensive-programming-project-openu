@@ -2,18 +2,18 @@
 
 #include <format>
 #include <stdexcept>
-#include <boost/property_tree/json_parser/error.hpp>
 
 constexpr size_t HEX_CHARS_PER_BYTE = 2;
 constexpr size_t HEX_BASE = 16;
 
+// takes bytes in little endian and converts them back to a number
 uint32_t bytes::convert_bytes_to_number(const std::vector<uint8_t>& bytes, const size_t from_index, const size_t to_index) {
-    if (to_index >= bytes.size() || from_index > to_index) {
+    if (to_index >= bytes.size() || from_index > to_index || to_index - from_index >= sizeof(uint32_t)) {
         throw std::out_of_range("Invalid byte range");
     }
 
     uint32_t result = 0;
-    uint32_t multiplier = 1;
+    uint32_t multiplier = 1; // the i'th iteration is 256^i (first iteration is 256^0 = 1)
 
     for (size_t i = from_index; i <= to_index; i++) {
         result += bytes[i] * multiplier;
@@ -21,8 +21,9 @@ uint32_t bytes::convert_bytes_to_number(const std::vector<uint8_t>& bytes, const
     }
 
     return result;
-};
+}
 
+// a function that converts bytes to hexadecimal text for saving them in a file
 std::string bytes::convert_bytes_to_hex(const std::vector<uint8_t>& data) {
     std::string result;
 
@@ -36,6 +37,7 @@ std::string bytes::convert_bytes_to_hex(const std::vector<uint8_t>& data) {
     return result;
 }
 
+// packing a string field as bytes for when sending a string through the network
 std::vector<uint8_t> bytes::pack_string_field(const std::string& string_value, const size_t field_size) {
     if (string_value.size() >= field_size) {
         throw std::invalid_argument("String value is too long for the field, cannot add a null terminator");
@@ -47,7 +49,7 @@ std::vector<uint8_t> bytes::pack_string_field(const std::string& string_value, c
         field.push_back(static_cast<uint8_t>(character));
     }
 
-    field.push_back(0);
+    field.push_back(0); // appending the null terminator
 
     // Pad with zeros each bytes which is not in use
     while (field.size() < field_size) {
@@ -76,6 +78,7 @@ std::vector<uint8_t> bytes::convert_hex_to_bytes(const std::string& hex_text) {
     return result;
 }
 
+// packs a numeric field as bytes for sending it through the network
 std::vector<uint8_t> bytes::pack_numeric_field(uint32_t numeric_value, const size_t field_size) {
     std::vector<uint8_t> result_in_bytes;
     uint32_t remaining = numeric_value;
@@ -85,7 +88,7 @@ std::vector<uint8_t> bytes::pack_numeric_field(uint32_t numeric_value, const siz
         remaining /= MAX_BYTE_SIZE;
     }
 
-    // There is a remainder after finishing all the iterations, this means that the field is too large
+    // There is a remainder after finishing all the iterations, which means that the numeric value is too large for the field
     if (remaining != 0) {
         throw std::invalid_argument("Numeric value is too long for the field");
     }
@@ -99,6 +102,7 @@ void bytes::append_field(std::vector<uint8_t>& payload, const std::vector<uint8_
     payload.insert(payload.end(), field.begin(), field.end());
 }
 
+// unpacks a string field that was received from the network
 std::string bytes::unpack_string_field(const std::vector<uint8_t>& data, const size_t from_index, const size_t field_size) {
     size_t read_upper_bound = from_index + field_size;
 
