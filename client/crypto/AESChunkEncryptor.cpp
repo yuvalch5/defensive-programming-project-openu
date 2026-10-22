@@ -14,13 +14,12 @@ static const CryptoPP::byte* validate_aes_key_size(const std::string& aes_key) {
     return reinterpret_cast<const CryptoPP::byte*>(aes_key.data());
 }
 
-// constructor
 AESChunkEncryptor::AESChunkEncryptor(const std::string& aes_key)
     : aes_encryption(validate_aes_key_size(aes_key), AES_KEY_BYTES),
       cbc_encryption(aes_encryption, iv),
       filter(cbc_encryption, new CryptoPP::StringSink(encrypted)) {}
 
-// empties the filter for the next chunk
+// empties the encrypted buffer for the next chunk
 std::vector<uint8_t> AESChunkEncryptor::take_encrypted() {
     std::vector<uint8_t> result(encrypted.begin(), encrypted.end()); // copy encrypted bytes into the result
     encrypted.clear(); // clear the encryption buffer

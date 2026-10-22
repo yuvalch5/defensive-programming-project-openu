@@ -10,6 +10,7 @@
 #include "../protocol/Bytes.h"
 
 
+// response 1604 - the server confirms receiving request 900 or 902 from the client
 class ReceivedMessageResponse {
 private:
     std::array<uint8_t, CLIENT_ID_BYTES> client_id;

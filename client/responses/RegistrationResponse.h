@@ -6,6 +6,7 @@
 #include "../protocol/Bytes.h"
 
 
+// response 1600 - registration succeeded and the server sends the new client id
 class RegistrationResponse {
 private:
     std::array<uint8_t, CLIENT_ID_BYTES> client_id;

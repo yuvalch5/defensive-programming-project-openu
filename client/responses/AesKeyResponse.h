@@ -5,6 +5,7 @@
 #include <vector>
 #include "../protocol/Bytes.h"
 
+// responses 1602 and 1605 - the server sends the client id and an encrypted AES key after receiving a public key or accepting a reconnection
 class AesKeyResponse {
 public:
     static constexpr size_t MAX_PAYLOAD_BYTES = 1024; // aes key size is not a const, create a bound for it for software defense
