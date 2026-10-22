@@ -83,10 +83,9 @@ std::vector<uint8_t> Client::receive_payload(uint32_t payload_size) {
 void Client::register_client() {
     // build the registration request - the client id is zeroed, the server ignores it on code 825
     const RegistrationRequest registration(transfer.get_client_name());
-    send_request(registration);
 
     // read the 7 byte response header, it declares how many payload bytes follow
-    const ResponseHeader response_header = receive_response_header();
+    const ResponseHeader response_header = send_request_and_get_header(registration);
 
     if (response_header.get_code() != RESPONSE_CODES::REGISTRATION_SUCCESS) {
         throw std::runtime_error("Registration was refused by the server");
@@ -119,11 +118,8 @@ void Client::exchange_keys() {
     // build request 826
     const PublicKeyRequest public_key_request(transfer.get_client_name(), public_key);
 
-    // send it on the same open connection
-    send_request(public_key_request);
-
-    // read the response to request 826
-    const ResponseHeader response_header = receive_response_header();
+    // send it on the same open connection and read the response to request 826
+    const ResponseHeader response_header = send_request_and_get_header(public_key_request);
 
     if (response_header.get_code() != RESPONSE_CODES::AES_KEY_SENT) {
         throw std::runtime_error("Server did not send an AES key");
@@ -154,9 +150,8 @@ void Client::reconnect() {
 
     client_id = me_info.get_client_id();
     const ReconnectRequest reconnect_request(me_info.get_client_name());
-    send_request(reconnect_request);
 
-    const ResponseHeader response_header = receive_response_header();
+    const ResponseHeader response_header = send_request_and_get_header(reconnect_request);
 
     if (response_header.get_code() != RESPONSE_CODES::RECONNECT_SUCCESS) {
         throw std::runtime_error("Reconnection request was refused by the server");
@@ -241,6 +236,11 @@ void Client::send_file(const std::string& file_path) {
         // server answers after the last packet
         const ResponseHeader response_header = receive_response_header();
 
+        if (response_header.get_code() == RESPONSE_CODES::GENERAL_ERROR) {
+            std::cout << "server responded with an error" << std::endl;
+            continue;
+        }
+
         if (response_header.get_code() != RESPONSE_CODES::FILE_RECEIVED) {
             throw std::runtime_error("No received file response was sent by the server");
         }
@@ -259,15 +259,18 @@ void Client::send_file(const std::string& file_path) {
         std::cout << "Server received '" << file_received_response.get_file_name() << "', CRC: " << file_received_response.get_crc() << std::endl;
 
         const CrcRequest crc_request(file_name, crc_result_code);
-        send_request(crc_request);
 
         // the server answers with 1604 only in response to requests 900 and 902
-        if (crc_result_code != CRC_INVALID_AND_RESEND_CODE) {
-            const ResponseHeader crc_response_header = receive_response_header();
+        if (crc_result_code == CRC_INVALID_AND_RESEND_CODE) {
+            send_request(crc_request);
+        }
+        else {
+            const ResponseHeader crc_response_header = send_request_and_get_header(crc_request);
 
             if (crc_response_header.get_code() != RESPONSE_CODES::MESSAGE_RECEIVED) {
                 throw std::runtime_error("No message received response was sent by the server");
             }
+
 
             const ReceivedMessageResponse received_message_response(receive_payload(crc_response_header.get_payload_size()));
 
@@ -284,5 +287,24 @@ void Client::send_file(const std::string& file_path) {
         std::cout << "Attempt " << attempt << " out of " << MAX_SEND_ATTEMPTS << " failed for the file '" << file_name << "'" << std::endl;
     }
     throw std::runtime_error(std::format("The file '{}' failed to be sent after {} attempts", file_name, MAX_SEND_ATTEMPTS));
+}
+
+// sends a request and returns the response header. a general error from the server makes the client send the request again up to 3 times
+ResponseHeader Client::send_request_and_get_header(const Request& request) {
+    for (uint32_t attempt = 1; attempt <= MAX_REQUEST_ATTEMPTS; attempt++) {
+        send_request(request);
+        const ResponseHeader response_header = receive_response_header();
+
+        if (response_header.get_code() != RESPONSE_CODES::GENERAL_ERROR) {
+            return response_header;
+        }
+
+        std::cout << "server responded with an error" << std::endl;
+
+        // response 1607 has an empty payload, but reading it keeps the connection in sync if that ever changes
+        receive_payload(response_header.get_payload_size());
+    }
+
+    throw std::runtime_error(std::format("Fatal: the server responded with an error {} times for request code {}, giving up", MAX_REQUEST_ATTEMPTS, request.get_code()));
 }
 
