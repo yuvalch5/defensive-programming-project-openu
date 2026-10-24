@@ -99,6 +99,8 @@ void Client::register_client() {
     // registration succeeded - read the new client id and store the client identity
     const RegistrationResponse registration_response(receive_payload(response_header.get_payload_size()));
     client_id = registration_response.get_client_id();
+
+    std::cout << "Registered successfully, client id: " << bytes::convert_bytes_to_hex(std::vector<uint8_t>(client_id.begin(), client_id.end())) << std::endl;
 }
 
 // PRIVATE AND PUBLIC KEY EXCHANGE HANDLER - sends the client's public key to the server and receives an encrypted aes key in return
@@ -128,9 +130,11 @@ void Client::exchange_keys() {
     // the payload size is validated inside AesKeyResponse
     const AesKeyResponse aes_key_response(receive_payload(response_header.get_payload_size()));
 
-    // decrypt the AES key with the private RSA key that generated the public one (the aes key was encrypted at the server and can only be decrypted by the private key that was generated earlier at the client)
+    // decrypt the aes key with the private rsa key that generated the public one (the aes key was encrypted at the server and can only be decrypted by the private key that was generated earlier at the client)
     std::vector<uint8_t> encrypted = aes_key_response.get_encrypted_aes_key();
     aes_key = rsa_private->decrypt(std::string(encrypted.begin(), encrypted.end()));
+
+    std::cout << "Got an encrypted AES key from the server and decrypted it with the private RSA key" << std::endl;
 
     // get the private key from the generated rsa key and encode it in base 64 (according to the project's specifications)
     const std::string encoded_private_key = Base64Wrapper::encode(rsa_private->getPrivateKey());
@@ -175,6 +179,8 @@ bool Client::reconnect() {
     // extract the encrypted aes key from the response and decrypt it
     const std::vector<uint8_t> encrypted = aes_key_response.get_encrypted_aes_key();
     aes_key = rsa_private->decrypt(std::string(encrypted.begin(), encrypted.end()));
+
+    std::cout << "Reconnected successfully client '" << me_info.get_client_name() << "'" << std::endl;
 
     return true; // reconnection succeeded
 }
@@ -277,6 +283,8 @@ void Client::send_file(const std::string& file_path) {
 
     // remove the path prefix from the file name, as the server saves only the filename
     const std::string file_name = std::filesystem::path(file_path).filename().string();
+
+    std::cout << "Sending '" << file_name << "' [" << original_size << " bytes] in " << total_packets << " packets" << std::endl;
 
     // read the file for calculating crc for the file before starting to send it to the server
     std::string file_content(original_size, '\0');

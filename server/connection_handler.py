@@ -139,6 +139,7 @@ class ConnectionHandler:
             if self.file_from_client.is_finished_receiving_file():
                 self.file_from_client.finish_receiving_file()
                 print(f"Received file '{file_name}' from client '{self.current_client['name']}', file size: {original_size} bytes")
+                print(f"Saved to '{self.file_from_client.file_path}'")
 
                 self.server.received_files.append({
                     "client_id": self.current_client["id"],

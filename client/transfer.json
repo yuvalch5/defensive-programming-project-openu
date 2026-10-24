@@ -4,5 +4,5 @@
     "port": 5555,
     "client": "Yuval Chait"
   },
-  "files": [ "test.txt", "test2.txt" ]
+  "files": [ "C:\\defensive_programming_project\\client\\cmake-build-debug\\test1.bin", "C:\\defensive_programming_project\\client\\cmake-build-debug\\test2.bin" ]
 }

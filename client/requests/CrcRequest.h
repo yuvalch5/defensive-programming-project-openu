@@ -1,7 +1,3 @@
-//
-// Created by User on 22/09/2026.
-//
-
 #ifndef CLIENT_CRCREQUEST_H
 #define CLIENT_CRCREQUEST_H
 #include <cstdint>
