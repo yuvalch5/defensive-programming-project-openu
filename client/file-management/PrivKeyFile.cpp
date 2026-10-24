@@ -15,7 +15,7 @@ std::string PrivKeyFile::load_private_key_file() const {
     const std::vector<std::string> file_lines = read_file();
 
     if (file_lines.size() != 1) {
-        throw std::runtime_error(std::format("'{}' must contain exactly one line", file_path));
+        throw std::runtime_error(std::format("'{}' must contain exactly one line", file_path.string()));
     }
 
     return file_lines[0];

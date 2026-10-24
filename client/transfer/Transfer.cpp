@@ -1,4 +1,5 @@
 #include "Transfer.h"
+#include "../file-management/FilePath.h"
 #include "../protocol/Validation.h"
 
 #include <boost/property_tree/ptree.hpp>
@@ -6,13 +7,20 @@
 
 #include <format>
 #include <stdexcept>
+#include <fstream>
 
 constexpr uint32_t MIN_PORT_NUMBER = 1;
 constexpr uint32_t MAX_PORT_NUMBER = 65535;
 
 Transfer::Transfer(const std::string& path_to_file) {
     boost::property_tree::ptree boost_tree;
-    boost::property_tree::read_json(path_to_file, boost_tree);
+    std::ifstream file(get_client_file_path(path_to_file)); // open transfer.json from the exe's directory
+
+    if (!file.is_open()) {
+        throw std::runtime_error("Could not open transfer.json");
+    }
+
+    boost::property_tree::read_json(file, boost_tree); // read the transfer.json file
 
     client_name = boost_tree.get<std::string>("server.client");
     validate_client_name(client_name);
@@ -65,5 +73,3 @@ std::string Transfer::get_client_name() const {
 std::vector<std::string> Transfer::get_file_paths() const {
     return file_paths;
 }
-
-

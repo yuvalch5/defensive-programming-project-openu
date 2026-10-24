@@ -57,6 +57,8 @@ add_executable(client
         requests/CrcRequest.h
         responses/ReceivedMessageResponse.cpp
         responses/ReceivedMessageResponse.h
+        file-management/FilePath.cpp
+        file-management/FilePath.h
 )
 set(CRYPTOPP_ROOT "C:/cryptopp")
 

@@ -32,14 +32,14 @@ void MeInfo::load_me_info() {
     const std::vector<std::string> file_lines = read_file();
 
     if (file_lines.size() != ME_INFO_LINES) {
-        throw std::runtime_error(std::format("'{}' must contain {} lines, got {}", file_path, ME_INFO_LINES, file_lines.size()));
+        throw std::runtime_error(std::format("'{}' must contain {} lines, got {}", file_path.string(), ME_INFO_LINES, file_lines.size()));
     }
 
     // convert the client id from hexadecimal text in the file back to bytes
     const std::vector<uint8_t> client_id_bytes = bytes::convert_hex_to_bytes(file_lines[CLIENT_ID_INDEX]);
 
     if (client_id_bytes.size() != CLIENT_ID_BYTES) {
-        throw std::runtime_error(std::format("Client id in '{}' must be {} bytes long, got {}", file_path, CLIENT_ID_BYTES, client_id_bytes.size()));
+        throw std::runtime_error(std::format("Client id in '{}' must be {} bytes long, got {}", file_path.string(), CLIENT_ID_BYTES, client_id_bytes.size()));
     }
 
     // Insert the identity fields to the class's fields
