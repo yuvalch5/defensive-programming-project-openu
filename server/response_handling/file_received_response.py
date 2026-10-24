@@ -20,4 +20,5 @@ class FileReceivedResponse(Response):
         file_name_field = pack_name_field(self.file_name)
         crc_field = struct.pack(STRUCT_PACKING_SETTINGS, self.crc)
 
+        # the fields are concatenated in the order the protocol provided in maman06: client id, content size, file name and crc
         return client_id_field + content_size_field + file_name_field + crc_field

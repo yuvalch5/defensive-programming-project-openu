@@ -9,7 +9,6 @@ class AESChunkDecryptor:
         if len(aes_key) != AES_KEY_SIZE:
             raise ValueError(f"AES key must be {AES_KEY_SIZE} bytes, got {len(aes_key)} bytes")
 
-        # AES.MODE_CBC - the mode which allows concatenating packets to each other to receive the full file
         self.cipher = AES.new(aes_key, AES.MODE_CBC, IV)
 
     # decrypts one chunk, the cipher keeps the chain state between the calls when using the AES.MODE_CBC

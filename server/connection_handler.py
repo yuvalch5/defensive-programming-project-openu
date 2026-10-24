@@ -119,8 +119,7 @@ class ConnectionHandler:
     def handle_send_file(self, header, payload):
         try:
             send_file_request = SendFileRequest()
-            content_size, original_size, packet_number, total_packets, file_name, packet_content = send_file_request.parse_payload(
-                payload)
+            content_size, original_size, packet_number, total_packets, file_name, packet_content = send_file_request.parse_payload(payload)
 
             if self.current_client is None:
                 raise ValueError("A file cannot be sent without a valid client")
@@ -149,8 +148,8 @@ class ConnectionHandler:
 
         except ValueError as error:
             if self.file_from_client is not None:
-                self.file_from_client.abort_receiving_file()  # close the file and delete
-                self.file_from_client = None
+                self.file_from_client.abort_receiving_file()  # close the file and delete to prevent storing a partial after a failure
+                self.file_from_client = None # reset for next client / next new receive file request
 
             print(f"Receiving a file failed: {error}")
             self.response_protocol.send_response(RESPONSE_CODES["general_error"])
