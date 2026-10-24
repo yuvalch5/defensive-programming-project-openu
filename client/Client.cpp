@@ -322,7 +322,7 @@ void Client::send_file(const std::string& file_path) {
 
         std::cout << "Attempt " << attempt << " out of " << MAX_SEND_ATTEMPTS << " failed for the file '" << file_name << "'" << std::endl;
     }
-    throw std::runtime_error(std::format("The file '{}' failed to be sent after {} attempts", file_name, MAX_SEND_ATTEMPTS));
+    throw std::runtime_error(std::format("Fatal: The file '{}' failed to be sent after {} attempts", file_name, MAX_SEND_ATTEMPTS));
 }
 
 // sends a request and returns the response header the was received from the server
@@ -333,15 +333,15 @@ ResponseHeader Client::send_request_and_get_header(const Request& request) {
         send_request(request);
         const ResponseHeader response_header = receive_response_header();
 
-        if (response_header.get_code() != RESPONSE_CODES::GENERAL_ERROR) {
+        if (response_header.get_code() != RESPONSE_CODES::GENERAL_ERROR && response_header.get_code() != RESPONSE_CODES::REGISTRATION_FAIL) {
             return response_header;
         }
 
         std::cout << "server responded with an error" << std::endl;
 
-        // response 1607 must have an empty payload
+        // responses 1601 and 1607 must have an empty payload
         if (response_header.get_payload_size() != 0) {
-            throw std::runtime_error("Response 1607 must have an empty payload");
+            throw std::runtime_error("Error response must have an empty payload");
         }
     }
 
