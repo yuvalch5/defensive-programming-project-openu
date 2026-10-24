@@ -140,6 +140,14 @@ class ConnectionHandler:
                 self.file_from_client.finish_receiving_file()
                 print(f"Received file '{file_name}' from client '{self.current_client['name']}', file size: {original_size} bytes")
 
+                self.server.received_files.append({
+                    "client_id": self.current_client["id"],
+                    "client_name": self.current_client["name"],
+                    "file_name": file_name,
+                    "path_name": self.file_from_client.file_path,
+                    "verified": False, # updated to True when the client confirms the crc with request 900
+                })
+
                 # response 1603 handling
                 response = FileReceivedResponse(self.current_client["id"], content_size, file_name, self.file_from_client.calculate_file_crc())
                 self.response_protocol.send_response(response.code, response.pack_payload())
@@ -165,8 +173,13 @@ class ConnectionHandler:
                 raise ValueError("A CRC result cannot be sent without a valid client")
 
             if header.client_id != self.current_client["id"]:
-                raise ValueError(
-                    f"The client id in the request header does not match the client id of client {self.current_client['name']}")
+                raise ValueError(f"The client id in the request header does not match the client id of client {self.current_client['name']}")
+
+            # the client confirmed the crc, mark the file it sent as verified
+            if CRC_REQUEST_NAMES[header.code] == "crc_valid":
+                for received_file in self.server.received_files:
+                    if received_file["client_id"] == self.current_client["id"] and received_file["file_name"] == file_name:
+                        received_file["verified"] = True
 
             # response 1604 is sent only for requests 900 and 902
             if CRC_REQUEST_NAMES[header.code] != "crc_invalid_and_resend":

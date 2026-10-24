@@ -45,8 +45,12 @@ class FileFromClient:
     # used for when receiving the full file fails unexpectedly
     # in that case the partial file is closed and then deleted
     def abort_receiving_file(self):
-        self.file.close()
-        os.remove(self.file_path)
+        try:
+            self.file.close()
+            os.remove(self.file_path)
+        except OSError as error:
+            print(f"Could not delete the partial file '{self.file_path}': {error}")
+
 
 
     def write_packet(self, packet_number, packet_content):
@@ -70,6 +74,8 @@ class FileFromClient:
 
     # received all the packets, finish writing and close the file
     def finish_receiving_file(self):
+        if self.bytes_written != self.original_size:
+            raise ValueError(f"Expected to receive {self.original_size} bytes for file '{self.file_name}', got {self.bytes_written}")
         self.file.close()
 
     # read the saved file and calculate its CRC, so it can be sent to the client for verification

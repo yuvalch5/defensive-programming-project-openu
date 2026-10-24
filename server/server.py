@@ -23,6 +23,7 @@ class Server:
             self.port = DEFAULT_PORT
         self.clients_lock = threading.Lock()
         self.clients = {}
+        self.received_files = []
 
     # extracts the port number from the port.info file
     def read_port(self):
