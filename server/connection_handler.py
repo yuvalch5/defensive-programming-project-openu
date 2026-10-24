@@ -64,7 +64,7 @@ class ConnectionHandler:
             # create a new aes key and save it for this client
             aes_key = create_aes_key()
             client["aes_key"] = aes_key
-            print(f"AES key for {client_name}: {aes_key.hex()}")
+            print(f"AES key for {client_name} has been created successfully")
             # encrypt the aes key with the public key received from the client
             encrypted_aes_key = RSAEncryption(public_key).rsa_encrypt(aes_key)
             # send the client id and the encrypted aes key in response 1602
@@ -113,7 +113,7 @@ class ConnectionHandler:
             self.response_protocol.send_response(response.code, response.pack_payload())
             return
 
-        print(f"Client {client_name} reconnected, new AES key: {aes_key.hex()}")
+        print(f"Client {client_name} reconnected, a new AES key has been created")
 
     # handles request 828 for a single file packet, sends response 1603 after receiving all packets
     def handle_send_file(self, header, payload):
@@ -146,7 +146,7 @@ class ConnectionHandler:
 
                 self.file_from_client = None # reset for the next file from this client
 
-        except ValueError as error:
+        except (ValueError, OSError) as error:
             if self.file_from_client is not None:
                 self.file_from_client.abort_receiving_file()  # close the file and delete to prevent storing a partial after a failure
                 self.file_from_client = None # reset for next client / next new receive file request

@@ -15,6 +15,8 @@ class FileFromClient:
             raise ValueError(f"File '{file_name}' is too large, expected max of {MAX_FILE_BYTES} bytes, got {original_size} bytes")
 
         self.original_size = original_size
+        if "/" in client_name or "\\" in client_name or client_name in (".", ".."):
+            raise ValueError(f"Client name '{client_name}' is invalid because it contains path related chars")
         self.client_name = client_name
         self.total_packets_amount = total_packets_amount
         self.decryptor = AESChunkDecryptor(aes_key)
