@@ -335,6 +335,6 @@ ResponseHeader Client::send_request_and_get_header(const Request& request) {
         }
     }
 
-    throw std::runtime_error(std::format("The server responded with an error {} times for request code {}, giving up", MAX_REQUEST_ATTEMPTS, request.get_code()));
+    throw std::runtime_error(std::format("Fatal: The server responded with an error {} times for request code {}, giving up", MAX_REQUEST_ATTEMPTS, request.get_code()));
 }
 
