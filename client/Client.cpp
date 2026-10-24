@@ -101,9 +101,9 @@ void Client::register_client() {
     client_id = registration_response.get_client_id();
 }
 
-// PRIVATE AND PUBLIC KEY EXCHANGE HANDLER - sends the client encrypted aes key and receives an encrypted aes key in return
+// PRIVATE AND PUBLIC KEY EXCHANGE HANDLER - sends the client's public key to the server and receives an encrypted aes key in return
 void Client::exchange_keys() {
-    // get the encrypted aes key
+    // get the public key
     std::string public_key_string = rsa_private->getPublicKey();
 
     // check that the string is the same size as the expected public key bytes
@@ -161,10 +161,10 @@ void Client::reconnect() {
         throw std::runtime_error("Reconnection request was refused by the server");
     }
 
-    // get the response from the server with the public key
+    // get the response from the server with the encrypted aes key
     const AesKeyResponse aes_key_response(receive_payload(response_header.get_payload_size()));
 
-    // extract the public key from the response and decrypt it
+    // extract the encrypted aes key from the response and decrypt it
     const std::vector<uint8_t> encrypted = aes_key_response.get_encrypted_aes_key();
     aes_key = rsa_private->decrypt(std::string(encrypted.begin(), encrypted.end()));
 }
