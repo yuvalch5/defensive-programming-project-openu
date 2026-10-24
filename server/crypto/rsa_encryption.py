@@ -2,6 +2,7 @@ from Crypto.Cipher import PKCS1_OAEP
 from Crypto.Hash import SHA1
 from Crypto.PublicKey import RSA
 
+
 class RSAEncryption:
     def __init__(self, public_key_bytes):
         public_key = RSA.import_key(public_key_bytes) # convert bytes to key object

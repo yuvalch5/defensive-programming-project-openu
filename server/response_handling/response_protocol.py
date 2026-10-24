@@ -1,5 +1,6 @@
 import struct
-from .responses_map import SERVER_VERSION, RESPONSE_PAYLOAD_SIZES
+
+from .responses_map import RESPONSE_PAYLOAD_SIZES, SERVER_VERSION
 
 RESPONSE_HEADER_SIZE = 7
 STRUCT_PACKING_SETTINGS = "<BHI"  # 1 byte for the version, 2 bytes for the code and 4 bytes for the payload size

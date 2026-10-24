@@ -1,6 +1,5 @@
 from .request import Request
-from .str_field import parse_str_field
-from .str_field import STRING_FIELD_SIZE
+from .str_field import STRING_FIELD_SIZE, parse_str_field
 
 PUBLIC_KEY_SIZE = 160
 

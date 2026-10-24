@@ -1,6 +1,7 @@
 import os
-from crypto.aes_chunk_decryptor import AESChunkDecryptor
+
 from checksum.cksum import memcrc
+from crypto.aes_chunk_decryptor import AESChunkDecryptor
 
 CLIENT_FILES_FOLDER = "client_files"
 MAX_TOTAL_PACKETS_AMOUNT = 65535 # total packets are represented by 2 bytes, the largest number that can be represented by it is 65535
@@ -34,7 +35,9 @@ class FileFromClient:
             os.mkdir(current_client_folder)
 
         self.file_path = os.path.join(current_client_folder, self.file_name)
-        self.file = open(self.file_path, "wb") # write binary mode
+        # write binary mode
+        # ruff recommended to change to "with open( ..." but the file stays open between packets and is closed by finish_receiving_file or abort_receiving_file so it could not use it here and decided to mute it
+        self.file = open(self.file_path, "wb") # noqa: SIM115
         self.bytes_written = 0 # for tracking the amount of bytes already written to track when the full file is received
 
     # used for when receiving the full file fails unexpectedly

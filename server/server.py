@@ -1,8 +1,9 @@
-from pathlib import Path
-from connection_handler import ConnectionHandler
 import socket
-import uuid
 import threading
+import uuid
+from pathlib import Path
+
+from connection_handler import ConnectionHandler
 
 DEFAULT_PORT = 1369
 MAX_LINE_LENGTH = 64

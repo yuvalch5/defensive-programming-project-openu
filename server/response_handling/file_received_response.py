@@ -1,6 +1,7 @@
 import struct
-from .response import Response
+
 from .pack_fields import pack_name_field
+from .response import Response
 
 STRUCT_PACKING_SETTINGS = "<I"
 

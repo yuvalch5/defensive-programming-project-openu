@@ -1,5 +1,5 @@
-from .requests_map import REQUEST_CODES
-from .requests_map import REQUEST_PAYLOAD_SIZES
+from .requests_map import REQUEST_CODES, REQUEST_PAYLOAD_SIZES
+
 
 # A parent class for all the different requests handled by the server
 class Request:

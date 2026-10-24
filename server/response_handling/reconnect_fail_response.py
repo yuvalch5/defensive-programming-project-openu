@@ -1,5 +1,6 @@
 from .response import Response
 
+
 # response 1606 - the reconnection was refused, the client has to register again
 class ReconnectFailResponse(Response):
     def __init__(self, client_id):

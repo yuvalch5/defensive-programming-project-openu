@@ -1,6 +1,7 @@
-from .request_header import RequestHeader
-from .requests_map import REQUEST_PAYLOAD_SIZES, PROTOCOL_VERSION
 import struct
+
+from .request_header import RequestHeader
+from .requests_map import PROTOCOL_VERSION, REQUEST_PAYLOAD_SIZES
 
 REQUEST_HEADER_SIZE = 23
 STRUCT_HEADER_PARSING_SETTINGS = "<16sBHI"

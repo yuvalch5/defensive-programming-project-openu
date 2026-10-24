@@ -1,5 +1,6 @@
 from server import Server
 
+
 # the main function of the server
 def main():
     # set new server and init a port

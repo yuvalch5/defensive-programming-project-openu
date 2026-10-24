@@ -6,7 +6,7 @@ from request_handling.public_key_request import PublicKeyRequest
 from request_handling.reconnect_request import ReconnectRequest
 from request_handling.registration_request import RegistrationRequest
 from request_handling.request_protocol import RequestProtocol
-from request_handling.requests_map import REQUEST_CODES, CRC_REQUEST_NAMES
+from request_handling.requests_map import CRC_REQUEST_NAMES, REQUEST_CODES
 from request_handling.send_file_request import SendFileRequest
 from response_handling.aes_key_response import AesKeyResponse
 from response_handling.file_received_response import FileReceivedResponse
