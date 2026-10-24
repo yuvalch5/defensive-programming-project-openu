@@ -37,7 +37,7 @@ public:
     Client(const std::string& transfer_path);
     void register_client();
     void exchange_keys();
-    void reconnect();
+    bool reconnect();
     void send_file(const std::string& file_path);
     ResponseHeader send_request_and_get_header(const Request& request);
     std::vector<std::string> get_file_paths() const;

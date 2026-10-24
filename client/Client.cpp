@@ -144,9 +144,10 @@ void Client::exchange_keys() {
     priv_key_file.save_private_key_file(encoded_private_key);
 }
 
-// Handles the reconnection of a client to the server if the client is already registered to the server
+// handles the reconnection of a client to the server if the client is already registered to the server and returns true
+// if the client cannot be recognized it has to be registered again as a new client and the function returns false
 // This is determined by its me.info file - if it has a me.info files and the server recognizes the client, it only needs to be reconnected
-void Client::reconnect() {
+bool Client::reconnect() {
     // load and read the info from the me.info file
     MeInfo me_info(MeInfo::ME_INFO_PATH);
     me_info.load_me_info();
@@ -156,6 +157,13 @@ void Client::reconnect() {
     const ReconnectRequest reconnect_request(me_info.get_client_name());
 
     const ResponseHeader response_header = send_request_and_get_header(reconnect_request);
+
+    // if the server refuses to reconnect the client when it cannot be recognized, the client has to register again as a new client
+    if (response_header.get_code() == RESPONSE_CODES::RECONNECT_FAIL) {
+        std::cout << "The server refused the reconnection attempt, registering again as a new client" << std::endl;
+        receive_payload(response_header.get_payload_size());
+        return false;
+    }
 
     if (response_header.get_code() != RESPONSE_CODES::RECONNECT_SUCCESS) {
         throw std::runtime_error("Reconnection request was refused by the server");
@@ -167,6 +175,8 @@ void Client::reconnect() {
     // extract the encrypted aes key from the response and decrypt it
     const std::vector<uint8_t> encrypted = aes_key_response.get_encrypted_aes_key();
     aes_key = rsa_private->decrypt(std::string(encrypted.begin(), encrypted.end()));
+
+    return true; // reconnection succeeded
 }
 
 // Send the file in multiple packets (instead of sending the full file all at once)
