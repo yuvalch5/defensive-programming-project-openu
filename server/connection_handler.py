@@ -141,13 +141,25 @@ class ConnectionHandler:
                 print(f"Received file '{file_name}' from client '{self.current_client['name']}', file size: {original_size} bytes")
                 print(f"Saved to '{self.file_from_client.file_path}'")
 
-                self.server.received_files.append({
-                    "client_id": self.current_client["id"],
-                    "client_name": self.current_client["name"],
-                    "file_name": file_name,
-                    "path_name": self.file_from_client.file_path,
-                    "verified": False, # updated to True when the client confirms the crc with request 900
-                })
+                # the same file can be sent by the same client more than once, for example in reconnection attempts or after crc failures,
+                # so the record is searched first instead of appending a new one every time
+                received_file = None
+                for current_file in self.server.received_files:
+                    if current_file["client_id"] == self.current_client["id"] and current_file["file_name"] == file_name:
+                        received_file = current_file
+                        break
+
+                # the current file has no record yet
+                if received_file is None:
+                    received_file = {
+                        "client_id": self.current_client["id"],
+                        "client_name": self.current_client["name"],
+                        "file_name": file_name,
+                        "path_name": self.file_from_client.file_path,
+                    }
+                    self.server.received_files.append(received_file)
+
+                received_file["verified"] = False # the verification always applies to the current run only
 
                 # response 1603 handling
                 response = FileReceivedResponse(self.current_client["id"], content_size, file_name, self.file_from_client.calculate_file_crc())
