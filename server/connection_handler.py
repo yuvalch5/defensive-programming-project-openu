@@ -26,7 +26,7 @@ class ConnectionHandler:
         self.current_client = None # current client which is handled by the server
         self.file_from_client = None # the file currently being received by the server
 
-    # handles request 825 and answers with response 1600 on success or 1601 on failure
+    # handles registration request 825, sends 1600 if registration succeeded or 1601 if it failed
     def handle_registration(self, payload):
         try:
             registration_request = RegistrationRequest()
@@ -43,13 +43,13 @@ class ConnectionHandler:
         self.response_protocol.send_response(response.code, response.pack_payload())
         print(f"Registered client {client_name}: {client_id.hex()}")
 
-    # handles request 826 and answers with response 1602 which carries the encrypted aes key
+    # handles request 826, gets the client's public key and sends back the encrypted aes key in response 1602
     def handle_public_key(self, header, payload):
         try:
             public_key_request = PublicKeyRequest()
             client_name, public_key = public_key_request.parse_payload(payload)
 
-            # response 1602 - got the public key from the client, sending an encrypted AES key
+            # response 1602 - got the public key from the client, sending an encrypted aes key
             if client_name not in self.server.clients:
                 raise ValueError(f"Client {client_name} not registered")
 
@@ -61,10 +61,13 @@ class ConnectionHandler:
 
             # save the public key for the client
             client["public_key"] = public_key
+            # create a new aes key and save it for this client
             aes_key = create_aes_key()
             client["aes_key"] = aes_key
             print(f"AES key for {client_name}: {aes_key.hex()}")
+            # encrypt the aes key with the public key received from the client
             encrypted_aes_key = RSAEncryption(public_key).rsa_encrypt(aes_key)
+            # send the client id and the encrypted aes key in response 1602
             response = AesKeyResponse("send_aes_key_to_client", client["id"], encrypted_aes_key)
             self.response_protocol.send_response(response.code, response.pack_payload())
 
@@ -76,7 +79,7 @@ class ConnectionHandler:
 
         print(f"Received a public key from {client_name}, public key has {len(public_key)} bytes")
 
-    # handles request 827 and answers with response 1605 on success or 1606 when the client has to register again
+    # handles reconnect request 827, sends 1605 if it succeeded or 1606 if the client needs to register again
     def handle_reconnect(self, header, payload):
         try:
             reconnect_request = ReconnectRequest()
@@ -96,11 +99,13 @@ class ConnectionHandler:
                 raise ValueError(f"Client {client_name} has no public key stored")
 
             # an existing client gets a new aes key which is encrypted with the public key that is already stored for them
+            # replace the previous aes key with a new one for this connection
             aes_key = create_aes_key()
             client["aes_key"] = aes_key
+            # encrypt the new aes key with the client's public key saved earlier
             encrypted_aes_key = RSAEncryption(client["public_key"]).rsa_encrypt(aes_key)
             response = AesKeyResponse("reconnect_success", client["id"], encrypted_aes_key)
-            self.response_protocol.send_response(response.code, response.pack_payload())
+            self.response_protocol.send_response(response.code, response.pack_payload()) # send the client id and the encrypted AES key in response 1605
 
         except ValueError as error:
             print(f"Reconnect failed: {error}")
@@ -110,7 +115,7 @@ class ConnectionHandler:
 
         print(f"Client {client_name} reconnected, new AES key: {aes_key.hex()}")
 
-    # handles request 828, a single packet of a file. answers with response 1603 only after the last packet was received
+    # handles request 828 for a single file packet, sends response 1603 after receiving all packets
     def handle_send_file(self, header, payload):
         try:
             send_file_request = SendFileRequest()
@@ -140,7 +145,7 @@ class ConnectionHandler:
                 response = FileReceivedResponse(self.current_client["id"], content_size, file_name, self.file_from_client.calculate_file_crc())
                 self.response_protocol.send_response(response.code, response.pack_payload())
 
-                self.file_from_client = None  # reset for next client / next new receive file request
+                self.file_from_client = None # reset for the next file from this client
 
         except ValueError as error:
             if self.file_from_client is not None:
@@ -151,7 +156,7 @@ class ConnectionHandler:
             self.response_protocol.send_response(RESPONSE_CODES["general_error"])
             return
 
-    # handles requests 900, 901 and 902. answers with response 1604 for 900 and 902 only, after 901 the server waits for the file to be sent again
+    # handles crc requests 900, 901 and 902, sends 1604 for 900 and 902, or waits for the file again after 901
     def handle_crc_result(self, header, payload):
         try:
             crc_request = CrcRequest(CRC_REQUEST_NAMES[header.code])
@@ -176,8 +181,7 @@ class ConnectionHandler:
 
         print(f"Client '{self.current_client['name']}' sent CRC result '{crc_request.request_name}' for file '{file_name}'")
 
-
-    # reads requests from the client in a loop and dispatches each one to the method that handles its code
+    # reads requests from the client in a loop and calls the matching function according to the request code
     def handle_connection(self):
         while True:
             try:
