@@ -1,24 +1,8 @@
 from pathlib import Path
-
 from connection_handler import ConnectionHandler
-from crypto.create_aes_key import create_aes_key
-from crypto.rsa_encryption import RSAEncryption
-from file_handling.file_from_client import FileFromClient
-from request_handling.crc_request import CrcRequest
-from request_handling.public_key_request import PublicKeyRequest
-from request_handling.reconnect_request import ReconnectRequest
-from request_handling.registration_request import RegistrationRequest
-from request_handling.request_protocol import RequestProtocol
-from request_handling.requests_map import REQUEST_CODES, CRC_REQUEST_NAMES
-from request_handling.send_file_request import SendFileRequest
-from response_handling.pack_fields import pack_name_field
-from response_handling.response_protocol import ResponseProtocol
 import socket
 import uuid
-import struct
 import threading
-
-from response_handling.responses_map import RESPONSE_CODES
 
 DEFAULT_PORT = 1369
 MAX_LINE_LENGTH = 64
@@ -28,6 +12,7 @@ HOST = "127.0.0.1"
 MAX_DATA_SIZE = 1024
 CLIENT_TIMEOUT_SECONDS = 300
 
+# represents the server in the app, its actions with multiple clients and setting it up for new connections and requests
 class Server:
     def __init__(self):
         try:
@@ -38,23 +23,28 @@ class Server:
         self.clients_lock = threading.Lock()
         self.clients = {}
 
+    # extracts the port number from the port.info file
     def read_port(self):
         port_path = Path(__file__).resolve().parent / "port.info"
 
         with open(port_path, "r", encoding="ascii") as file:
             line = file.readline(MAX_LINE_LENGTH)
 
+            # empty file - no port to read in port.info
             if line == "":
                 raise ValueError("File \'port.info\' is empty")
 
+            # preventing a potentially extremely long line (a line could be as long as the client chooses if the server does not check this)
             if len(line) >= MAX_LINE_LENGTH:
                 raise ValueError("Line is too long")
 
+            # the file must contain one single line with the port number, nothing less and nothing more
             if file.readline(1) != "":
                 raise ValueError("File \'port.info\' must contain 1 line only dedicated for the port")
 
-            port_text = line.strip()
+            port_text = line.strip() # remove white spaces from the port's line (before the port and after the port)
 
+            # check that the port consists only of numbers
             if not port_text or not port_text.isascii() or not port_text.isdecimal():
                 raise ValueError("Port must consist of ASCII digits only")
 
@@ -65,20 +55,24 @@ class Server:
 
             return port
 
+    # registers a new client by adding a new entry to the clients dict
     def register_client(self, client_name):
+        # for working with multiple clients, each registration is a critical segment and is protected with a lock
+        # the check and the insert must happen together, otherwise two threads with the same name could both pass the check
         with self.clients_lock:
             if client_name in self.clients:
                 raise ValueError(f"Client {client_name} already registered")
-            client_uuid = uuid.uuid4().bytes
+            client_uuid = uuid.uuid4().bytes # 16 bytes for the client id
             self.clients[client_name] = {
                 "id": client_uuid,
                 "name": client_name,
-                "public_key": None,
-                "aes_key": None,
+                "public_key": None, # filled later by request 826
+                "aes_key": None, # a new aes key is generated on every key exchange and every reconnection of an existing client
             }
             return client_uuid
 
 
+    # listens for connection requests from clients
     def server_listen(self):
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
             s.bind((HOST, self.port))
@@ -100,6 +94,7 @@ class Server:
             print("Connected by", addr) # who connected to the server
 
             try:
+                # the actual connection handling of the client - most of the logic for handling a client in the server is handled by this object
                 ConnectionHandler(self, conn).handle_connection()
             except OSError as error:
                 print(f"Connection with {addr} failed: {error}")

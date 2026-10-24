@@ -17,7 +17,7 @@ from response_handling.response_protocol import ResponseProtocol
 from response_handling.responses_map import RESPONSE_CODES
 
 
-# Handles a single client connection, each connected client gets its own instance so the connection state is not shared between threads
+# class dedicated for handling a single client connection, each connected client gets its own instance so the connection state is not shared between threads
 class ConnectionHandler:
     def __init__(self, server, conn):
         self.server = server
@@ -26,6 +26,7 @@ class ConnectionHandler:
         self.current_client = None # current client which is handled by the server
         self.file_from_client = None # the file currently being received by the server
 
+    # handles request 825 and answers with response 1600 on success or 1601 on failure
     def handle_registration(self, payload):
         try:
             registration_request = RegistrationRequest()
@@ -42,6 +43,7 @@ class ConnectionHandler:
         self.response_protocol.send_response(response.code, response.pack_payload())
         print(f"Registered client {client_name}: {client_id.hex()}")
 
+    # handles request 826 and answers with response 1602 which carries the encrypted aes key
     def handle_public_key(self, header, payload):
         try:
             public_key_request = PublicKeyRequest()
@@ -74,6 +76,7 @@ class ConnectionHandler:
 
         print(f"Received a public key from {client_name}, public key has {len(public_key)} bytes")
 
+    # handles request 827 and answers with response 1605 on success or 1606 when the client has to register again
     def handle_reconnect(self, header, payload):
         try:
             reconnect_request = ReconnectRequest()
@@ -107,6 +110,7 @@ class ConnectionHandler:
 
         print(f"Client {client_name} reconnected, new AES key: {aes_key.hex()}")
 
+    # handles request 828, a single packet of a file. answers with response 1603 only after the last packet was received
     def handle_send_file(self, header, payload):
         try:
             send_file_request = SendFileRequest()
@@ -147,6 +151,7 @@ class ConnectionHandler:
             self.response_protocol.send_response(RESPONSE_CODES["general_error"])
             return
 
+    # handles requests 900, 901 and 902. answers with response 1604 for 900 and 902 only, after 901 the server waits for the file to be sent again
     def handle_crc_result(self, header, payload):
         try:
             crc_request = CrcRequest(CRC_REQUEST_NAMES[header.code])
@@ -172,6 +177,7 @@ class ConnectionHandler:
         print(f"Client '{self.current_client['name']}' sent CRC result '{crc_request.request_name}' for file '{file_name}'")
 
 
+    # reads requests from the client in a loop and dispatches each one to the method that handles its code
     def handle_connection(self):
         while True:
             try:

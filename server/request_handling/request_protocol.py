@@ -6,6 +6,7 @@ REQUEST_HEADER_SIZE = 23
 STRUCT_HEADER_PARSING_SETTINGS = "<16sBHI"
 MAX_PAYLOAD_BYTES = 1024 * 1024 # preventing a disproportional memory allocation from a single request
 
+# a class dedicated for storing, validating and parsing the data received in a request
 class RequestProtocol:
     def __init__(self, conn):
         self.conn = conn
@@ -34,6 +35,7 @@ class RequestProtocol:
         if len(header_bytes) != REQUEST_HEADER_SIZE:
             raise ValueError(f"Invalid header length, expected: {REQUEST_HEADER_SIZE}, received: {len(header_bytes)}")
 
+        # the header is a fixed 23 bytes: 16 for the client id, 1 for the version, 2 for the code and 4 for the payload size
         client_id, version, code, payload_size = struct.unpack(STRUCT_HEADER_PARSING_SETTINGS, header_bytes)
 
         return RequestHeader(
@@ -43,6 +45,7 @@ class RequestProtocol:
             payload_size
         )
 
+    # validates the fields of a parsed header: the protocol version, that the request code is recognized by the server, and that the payload size is not too large
     def validate_header(self, request_header):
         if request_header.version != PROTOCOL_VERSION:
             raise ValueError(f"Invalid protocol version, expected: {PROTOCOL_VERSION}, received: {request_header.version}")
@@ -53,6 +56,6 @@ class RequestProtocol:
 
         expected_size = REQUEST_PAYLOAD_SIZES[request_header.code]
 
-        # a request with a non fixed payload size declares its  own size in the header
+        # a request with a non fixed payload size have a 'None' value in the map, so only fixed size requests are checked here
         if expected_size is not None and request_header.payload_size != expected_size:
             raise ValueError(f"Request code {request_header.code} uses invalid size {request_header.payload_size}, expected {REQUEST_PAYLOAD_SIZES[request_header.code]}")

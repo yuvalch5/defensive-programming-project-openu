@@ -1,3 +1,4 @@
+# a class dedicated for representing a header of a request received from the client
 class RequestHeader:
     def __init__(
         self,
